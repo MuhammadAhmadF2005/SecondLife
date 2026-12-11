@@ -73,3 +73,17 @@ The pipeline does not generate or claim:
 - Degradation-risk class
 - Second-life suitability
 - Residential or commercial application
+
+## Phase 4 derived outputs
+
+The unsupervised pipeline also produces:
+
+| Output | Definition |
+|---|---|
+| `cluster` | K-Means assignment for a cycle episode |
+| `pca_1`, `pca_2` | Two standardized PCA coordinates |
+| `silhouette` | Separation metric for the cluster assignment |
+| `davies_bouldin` | Compactness/separation metric for the cluster assignment |
+| `similarity` | Cosine similarity to a historical battery profile |
+
+Association-rule outputs use discretized observed features. They are descriptive only and must not be presented as causal relationships.

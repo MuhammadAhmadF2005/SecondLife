@@ -8,8 +8,8 @@ This file is the team handoff board for implementation progress.
 | 1 - Data engineering | Complete | 7 tests pass; 854 cycle rows generated from 26 batteries; no fabricated capacity columns |
 | 2 - Regression/classification | Blocked | Local data has no measured capacity or future-degradation target |
 | 3 - Forecasting | Blocked | No explicit capacity diagnostic time series |
-| 4 - Clustering/PCA/rules/recommendation | Ready after feature verification | Use cycle operating features; keep recommendation descriptive |
-| 5 - FastAPI | Not started | Wait for verified usable artifacts |
+| 4 - Clustering/PCA/rules/recommendation | Complete | 854 assignments, 26 battery profiles, 12 descriptive rules, 2-D PCA |
+| 5 - FastAPI | In progress | Keep unavailable capacity endpoints explicit |
 | 6 - Prefect/MLflow | Not started | Implement after core modeling artifacts |
 | 7 - Tests/monitoring/CI/CD | Not started | Synthetic CI fixtures required |
 | 8 - Docker/final integration | Not started | After API and workflow stability |

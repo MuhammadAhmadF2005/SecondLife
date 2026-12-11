@@ -56,3 +56,13 @@
 4. Clustering and PCA use standardized cycle/battery features.
 5. Association rules are descriptive and not causal.
 6. Recommendation is historical profile retrieval, not reuse certification.
+
+## Phase 4 decisions
+
+1. K-Means uses three clusters by default.
+2. PCA is fitted after median imputation and standardization.
+3. Cluster quality reports silhouette and Davies-Bouldin metrics only; they do not establish a true operating class.
+4. Association rules use observed `discharge_row_count`, `load_current_a_mean`, and `battery_temperature_c_mean`.
+5. Rules are descriptive; support, confidence, and lift do not imply causation.
+6. Historical recommendation uses battery-profile medians and cosine similarity.
+7. A second-life recommendation is never labeled as safe or suitable.
