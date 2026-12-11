@@ -7,11 +7,14 @@ dependencies = [
     "numpy",
     "pandas",
     "scikit-learn",
+    "fastapi",
+    "uvicorn",
 ]
 
 [project.optional-dependencies]
 test = [
     "pytest",
+    "httpx",
 ]
 
 [tool.pytest.ini_options]

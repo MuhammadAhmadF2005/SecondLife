@@ -40,3 +40,12 @@ python scripts/build_features.py `
 ```
 
 The processed table contains cycle operating summaries and battery-safe lag/rolling features. It does not contain invented capacity, SOH, RUL, or second-life suitability values.
+
+## Run the API
+
+```powershell
+$env:PYTHONPATH="src"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/docs` for the API schema.

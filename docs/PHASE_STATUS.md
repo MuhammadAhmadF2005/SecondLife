@@ -9,8 +9,8 @@ This file is the team handoff board for implementation progress.
 | 2 - Regression/classification | Blocked | Local data has no measured capacity or future-degradation target |
 | 3 - Forecasting | Blocked | No explicit capacity diagnostic time series |
 | 4 - Clustering/PCA/rules/recommendation | Complete | 854 assignments, 26 battery profiles, 12 descriptive rules, 2-D PCA |
-| 5 - FastAPI | In progress | Keep unavailable capacity endpoints explicit |
-| 6 - Prefect/MLflow | Not started | Implement after core modeling artifacts |
+| 5 - FastAPI | Complete | Health, assess, recommend, and explicit unavailable supervised endpoints; 14 tests pass |
+| 6 - Prefect/MLflow | In progress | Training pipeline only for supported tasks |
 | 7 - Tests/monitoring/CI/CD | Not started | Synthetic CI fixtures required |
 | 8 - Docker/final integration | Not started | After API and workflow stability |
 

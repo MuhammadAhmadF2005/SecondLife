@@ -66,3 +66,10 @@
 5. Rules are descriptive; support, confidence, and lift do not imply causation.
 6. Historical recommendation uses battery-profile medians and cosine similarity.
 7. A second-life recommendation is never labeled as safe or suitable.
+
+## Phase 5 decisions
+
+1. `/health` reports whether historical profile artifacts are loaded.
+2. `/battery/recommend` is the only implemented battery prediction endpoint.
+3. Capacity, forecast, and risk endpoints return HTTP 501 until verified targets exist.
+4. API responses include a model version and reuse-suitability disclaimer.

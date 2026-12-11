@@ -1,0 +1,1 @@
+"""SecondLifeIQ FastAPI application."""
