@@ -73,3 +73,11 @@
 2. `/battery/recommend` is the only implemented battery prediction endpoint.
 3. Capacity, forecast, and risk endpoints return HTTP 501 until verified targets exist.
 4. API responses include a model version and reuse-suitability disclaimer.
+
+## Phase 6-8 decisions
+
+1. Prefect is optional in local development and the flow has a dependency-free fallback wrapper.
+2. Ordinary CI uses synthetic tests and does not train on the full raw dataset.
+3. MLflow is included as an experiment-tracking dependency for later model runs.
+4. Docker copies source and application code but not ignored raw data or generated artifacts.
+5. Docker build verification requires a running Docker Desktop daemon.

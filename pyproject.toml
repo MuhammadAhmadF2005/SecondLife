@@ -9,6 +9,7 @@ dependencies = [
     "scikit-learn",
     "fastapi",
     "uvicorn",
+    "mlflow",
 ]
 
 [project.optional-dependencies]

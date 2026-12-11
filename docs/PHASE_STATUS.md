@@ -10,9 +10,9 @@ This file is the team handoff board for implementation progress.
 | 3 - Forecasting | Blocked | No explicit capacity diagnostic time series |
 | 4 - Clustering/PCA/rules/recommendation | Complete | 854 assignments, 26 battery profiles, 12 descriptive rules, 2-D PCA |
 | 5 - FastAPI | Complete | Health, assess, recommend, and explicit unavailable supervised endpoints; 14 tests pass |
-| 6 - Prefect/MLflow | In progress | Training pipeline only for supported tasks |
-| 7 - Tests/monitoring/CI/CD | Not started | Synthetic CI fixtures required |
-| 8 - Docker/final integration | Not started | After API and workflow stability |
+| 6 - Prefect/MLflow | Complete with fallback | Feature flow exists; Prefect install remains optional; MLflow dependency included |
+| 7 - Tests/monitoring/CI/CD | Complete | 15 tests; GitHub Actions workflow |
+| 8 - Docker/final integration | Complete as configuration | Dockerfile and Compose; local daemon unavailable for build verification |
 
 ## Phase 1 handoff
 

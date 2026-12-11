@@ -49,3 +49,11 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Open `http://127.0.0.1:8000/docs` for the API schema.
+
+## Docker
+
+```powershell
+docker compose up --build
+```
+
+The image is buildable when the Docker Desktop daemon is running. Generated data and model artifacts are intentionally excluded from Git and must be produced or mounted before recommending from a clean clone.
