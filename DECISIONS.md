@@ -1,0 +1,58 @@
+# SecondLifeIQ Implementation Decisions
+
+## Dataset decisions
+
+1. The 26 local CSV files are treated as the only available dataset in this workspace.
+2. No separate OSF or NASA archive is assumed to exist locally.
+3. No NASA, OSF, or subset data is merged in Phase 1.
+4. Raw CSV files remain unchanged.
+5. Battery identifiers are the CSV filename stems.
+6. `subset` identifies regular, recommissioned, or second-life provenance.
+7. AppleDouble `__MACOSX` files are ignored.
+
+## Timestamp and cycle decisions
+
+1. Support both observed timestamp formats:
+   - `YYYY-MM-DD HH:MM:SS`
+   - `M/D/YYYY H:MM`
+2. Use normalized `start_time` as the candidate cycle key.
+3. Partition cycle segmentation and sorting by `battery_id`.
+4. Sort by continuous relative `time` within each battery.
+5. Reject missing relative-time values and do not silently interpolate them.
+6. Treat `time` as relative lifecycle seconds, not as an equal-length cycle clock.
+7. Do not interpret every episode as a diagnostic capacity measurement.
+
+## Missing-value decisions
+
+1. Preserve missing load-board and mission fields rather than fill them with zero.
+2. Remove exact duplicate rows.
+3. Validate required raw columns and raise a clear error if they are absent.
+4. Normalize `mode` to integer `-1`, `0`, or `1`.
+5. Invalid or unrecognized mode values remain missing rather than being guessed.
+
+## Feature decisions
+
+1. Phase 1 produces cycle-level operating summaries only.
+2. `mission_type` is retained as row counts by type; it is not converted into a label.
+3. Discharge-only features use only rows where `mode == -1`.
+4. Rolling and lag features are always battery-partitioned.
+5. Rolling features use shifted values to avoid using the current episode.
+6. No capacity or SOH target is fabricated.
+7. No Coulomb-counted capacity is labeled as measured capacity.
+
+## Validation decisions
+
+1. Unit tests use small synthetic data.
+2. Full-dataset processing is not required for ordinary test runs.
+3. Feature tests must detect battery-boundary leakage.
+4. Timestamp and mode normalization tests cover observed format variants.
+5. Feature extraction tests must ensure missing load fields remain missing.
+
+## Future modeling decisions
+
+1. Any supervised capacity task waits for a verified capacity or SOH source.
+2. Classification labels must be generated only from future diagnostic outcomes.
+3. Regression and forecasting use battery-grouped or chronological validation, respectively.
+4. Clustering and PCA use standardized cycle/battery features.
+5. Association rules are descriptive and not causal.
+6. Recommendation is historical profile retrieval, not reuse certification.

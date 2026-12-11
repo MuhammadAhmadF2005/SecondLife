@@ -1,0 +1,22 @@
+[project]
+name = "secondlifeiq"
+version = "0.1.0"
+description = "Battery lifecycle intelligence and MLOps pipeline"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pandas",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q"
+
+[tool.setuptools.packages.find]
+where = ["src"]
