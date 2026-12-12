@@ -1,6 +1,6 @@
 # SecondLifeIQ
 
-SecondLifeIQ is a battery lifecycle intelligence and MLOps project for the CS351 Artificial Intelligence semester project. It provides battery-local cycle feature extraction, descriptive unsupervised analysis, historical profile retrieval, a FastAPI service, a Prefect-oriented feature flow, tests, CI, and Docker packaging.
+SecondLifeIQ is a battery lifecycle intelligence and MLOps project for the CS351 Artificial Intelligence semester project. It provides battery-local cycle feature extraction, descriptive unsupervised analysis, historical profile retrieval, a FastAPI service, a Prefect-oriented feature flow, tests, CI, and Docker packaging...
 
 The local dataset has no verified capacity, SOH, RUL, or future-degradation target. Capacity regression, forecasting, risk classification, and reuse-suitability claims are therefore intentionally unavailable. Clusters and recommendations are descriptive, not safety assessments.
 
