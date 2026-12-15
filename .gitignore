@@ -11,4 +11,5 @@ data/interim/
 data/processed/
 artifacts/
 experiments/results/
-/_MACOSX
+/_MACOSXfrontend/node_modules/
+frontend/dist/

@@ -12,10 +12,27 @@ def test_health_endpoint():
 
 
 def test_dashboard_is_served():
+    # "/" serves the built React frontend when frontend/dist exists and the
+    # original HTML dashboard otherwise; both are HTML.
     response = client.get("/")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
+
+
+def test_legacy_dashboard_is_still_served():
+    response = client.get("/legacy")
+    assert response.status_code == 200
     assert "Historical comparison" in response.text
+
+
+def test_frontend_routes_resolve_to_spa_or_explain_missing_build():
+    response = client.get("/app/degradation")
+    if main.FRONTEND_INDEX.exists():
+        assert response.status_code == 200
+        assert '<div id="root">' in response.text
+    else:
+        assert response.status_code == 404
+        assert "npm run build" in response.json()["detail"]
 
 
 def test_capacity_endpoint_returns_estimate(monkeypatch):

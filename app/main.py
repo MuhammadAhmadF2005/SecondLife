@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.data_service import DataService
 from app.prediction_service import PredictionService
@@ -30,11 +31,52 @@ service = ArtifactService(ARTIFACT_ROOT / "unsupervised")
 prediction_service = PredictionService(ARTIFACT_ROOT / "supervised")
 data_service = DataService(ARTIFACT_ROOT / "unsupervised", ARTIFACT_ROOT / "supervised")
 
+LEGACY_DASHBOARD = Path(__file__).parent / "static" / "index.html"
+# The React frontend is built into frontend/dist (see frontend/README.md). When
+# it has not been built, "/" keeps serving the original HTML dashboard.
+FRONTEND_DIST = Path(
+    os.environ.get(
+        "SECONDLIFEIQ_FRONTEND_DIST",
+        Path(__file__).resolve().parent.parent / "frontend" / "dist",
+    )
+)
+FRONTEND_INDEX = FRONTEND_DIST / "index.html"
+if (FRONTEND_DIST / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="frontend-assets")
+
+
+def _frontend_index() -> FileResponse:
+    if not FRONTEND_INDEX.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="The web frontend has not been built. Run `npm run build` in frontend/.",
+        )
+    return FileResponse(FRONTEND_INDEX)
 
 
 @app.get("/", include_in_schema=False)
 def dashboard() -> FileResponse:
-    return FileResponse(Path(__file__).parent / "static" / "index.html")
+    return FileResponse(FRONTEND_INDEX if FRONTEND_INDEX.exists() else LEGACY_DASHBOARD)
+
+
+@app.get("/legacy", include_in_schema=False)
+def legacy_dashboard() -> FileResponse:
+    return FileResponse(LEGACY_DASHBOARD)
+
+
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon() -> FileResponse:
+    path = FRONTEND_DIST / "favicon.svg"
+    if not path.exists():
+        raise HTTPException(status_code=404)
+    return FileResponse(path, media_type="image/svg+xml")
+
+
+@app.get("/app", include_in_schema=False)
+@app.get("/app/{path:path}", include_in_schema=False)
+def frontend_app(path: str = "") -> FileResponse:
+    # Client-side routes all resolve to the SPA entry point.
+    return _frontend_index()
 
 
 @app.get("/health")
