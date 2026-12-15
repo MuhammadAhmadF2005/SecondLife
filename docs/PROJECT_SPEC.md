@@ -17,7 +17,8 @@ SecondLifeIQ studies lithium-ion battery lifecycle telemetry and provides descri
 - Experimental capacity and SOH estimates from a separate NASA PCoE cell dataset
 - Capacity trend forecasting, experimental RUL, and a future-capacity-loss risk classifier
 - FastAPI inference and health endpoints
-- FastAPI-served dashboard for estimates and historical comparisons
+- React and TypeScript dashboard for datasets, descriptive analysis, estimates, and historical comparisons
+- Read-only API endpoints for generated local-pack and NASA PCoE artifacts, with the sources kept separate
 - Prefect-oriented feature workflow
 - Automated tests and containerization
 

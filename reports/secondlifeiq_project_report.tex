@@ -82,7 +82,7 @@
 \begin{tabular}{rl}
 Project domain: & Earth and Environmental Intelligence\\
 System type: & Data engineering, machine learning, and MLOps prototype\\
-Report date: & 15 December 2026\\
+Report date: & 16 December 2026\\
 Implementation target: & Python 3.11; FastAPI; scikit-learn; Docker\\
 \end{tabular}
 \vfill
@@ -579,6 +579,8 @@ Route & Purpose\\
 \texttt{POST /battery/forecast} & Capacity forecast baseline and trend-based RUL projection\\
 \texttt{POST /battery/classify-risk} & Experimental five-checkpoint capacity-loss classification\\
 \texttt{POST /battery/assess}, \texttt{/battery/recommend} & Historical operating-profile comparison and retrieval\\
+\texttt{GET /data/summary} & Dataset provenance and generated-artifact availability\\
+\texttt{GET /data/local/*}, \texttt{/data/nasa/cells*} & Read-only local analysis and NASA checkpoint histories\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -588,6 +590,24 @@ or out-of-range observations rather than returning success-shaped fallbacks.
 The reference NASA capacity example is an observed row from the training dataset
 and is intended only to demonstrate input/output behavior, not as held-out
 evaluation evidence.
+
+\subsection{Browser application}
+
+The browser interface is a React 19 and TypeScript single-page application. Its
+landing page is served at \texttt{/}; the workspace under \texttt{/app} has
+separate screens for overview, pack exploration, local analytics, NASA
+degradation analysis, insights, battery comparison, datasets, model performance,
+pipeline status, and settings. The frontend obtains data from the API and
+displays source labels so that local pack telemetry is not confused with NASA
+cell measurements. The development server runs on port 5173 and proxies API
+requests to FastAPI on port 8000. In production, FastAPI serves the built
+frontend. Data requests use a short-lived client cache and cancellation-aware
+in-flight request sharing.
+
+The dashboard's NASA history views require the generated
+\url{artifacts/supervised/nasa_cycles.csv}. The model artifacts and this
+measured checkpoint table are produced from the raw NASA files by
+\url{scripts/train_nasa_models.py}; they are not source-controlled.
 
 \section{Containerization Workflow}
 
@@ -820,6 +840,30 @@ entry point is:
 docker compose up --build
 docker compose down
 \end{verbatim}
+
+For frontend development, run the API in one terminal and the following in a
+second terminal:
+\begin{verbatim}
+cd frontend
+npm ci
+npm run dev
+\end{verbatim}
+The Vite development page is at \url{http://127.0.0.1:5173/}; it proxies API
+requests to port 8000. The frontend production build is checked with
+\texttt{npm run build}.
+
+\subsection{Current verification}
+
+On 16 December 2026, the full Python test suite completed with 34 passing
+tests, and \texttt{npm run build} completed both TypeScript checking and the
+Vite production build. Browser smoke checks displayed the dataset catalogue,
+local analytics, and NASA degradation views against the running API. The
+NASA checkpoint table used by those views was regenerated from the four
+available source MATLAB files and contained 636 measured discharge records.
+These checks do not constitute a new Docker build; the Docker smoke-test
+evidence above remains dated 12 December 2026. The current frontend build
+prints a non-fatal Vite chunking deprecation warning and a large Three.js
+chunk warning; the chart and 3D dependencies are lazy-loaded.
 
 The generated validation manifest records the model versions, feature ranges,
 split strategy, evaluation metrics, and limitations used by the service.

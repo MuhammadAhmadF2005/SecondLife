@@ -1,6 +1,6 @@
 # SecondLifeIQ
 
-SecondLifeIQ is a battery lifecycle intelligence and MLOps project for the CS351 Artificial Intelligence semester project. It provides battery-local cycle feature extraction, descriptive unsupervised analysis, NASA PCoE-based experimental capacity and degradation estimates, historical profile retrieval, a FastAPI dashboard and API, a Prefect-oriented feature flow, tests, CI, and Docker packaging.
+SecondLifeIQ is a battery lifecycle intelligence and MLOps project for the CS351 Artificial Intelligence semester project. It provides battery-local cycle feature extraction, descriptive unsupervised analysis, NASA PCoE-based experimental capacity and degradation estimates, historical profile retrieval, a React dashboard and FastAPI API, a Prefect-oriented feature flow, tests, CI, and Docker packaging.
 
 The original 26-pack dataset remains descriptive and does not contain measured capacity or reuse outcomes. A separate NASA PCoE cell dataset supports experimental capacity, SOH, RUL, and future-capacity-loss estimates. These lab-derived models are not validated for other cell types or operating protocols and do not determine reuse suitability or safety.
 
@@ -15,6 +15,8 @@ The NASA PCoE data audit and grouped validation results are in [reports/nasa_pco
 The Phase 1 feature dictionary is in [feat.md](feat.md), and implementation decisions are in [DECISIONS.md](DECISIONS.md).
 
 For phase status, implementation steps, and contributor guidance, read [docs/PHASE_STATUS.md](docs/PHASE_STATUS.md), [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md), and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Design constraints are in [DECISIONS.md](DECISIONS.md).
+
+The project report source is [LaTeX](reports/secondlifeiq_project_report.tex); its compiled PDF is generated locally and ignored by Git. The local-only `viva.md` contains a plain-language walkthrough and likely viva questions; it is also ignored by Git.
 
 ## Setup
 
@@ -32,13 +34,21 @@ $env:PYTHONPATH="src"
 python scripts/train_nasa_models.py
 ```
 
-The raw MATLAB files and generated model artifacts are ignored by Git. Re-run these commands after cloning before using the capacity and risk endpoints.
+The training command creates the model files, validation manifest, and measured NASA checkpoint table (`artifacts/supervised/nasa_cycles.csv`) used by the dashboard's Degradation Analysis page. The raw MATLAB files and generated artifacts are ignored by Git. Re-run these commands after cloning before using the capacity, risk, or NASA history endpoints.
 
 ## Tests
 
 ```powershell
 $env:PYTHONPATH="src"
 python -m pytest
+```
+
+Build and type-check the frontend:
+
+```powershell
+Set-Location frontend
+npm ci
+npm run build
 ```
 
 ## Build features and analysis artifacts
@@ -69,6 +79,14 @@ Capacity prediction accepts completed-discharge summary measurements from the NA
 
 No available source has verified reuse-suitability or battery-safety labels. Those outputs are deliberately not inferred from capacity or similarity.
 
+## What the application does
+
+- **Local pack analysis:** summarizes electrical and thermal operating episodes, explores patterns with clustering, PCA, and association rules, and retrieves similar historical profiles.
+- **NASA cell experiments:** estimates discharge capacity and SOH, forecasts short-term capacity, projects an experiment-specific RUL, and classifies a narrowly defined future-capacity-loss label.
+- **Dashboard and API:** displays those results with source labels, validation context, and clear missing-artifact or API error states.
+
+The local pack data has no measured capacity labels, while NASA PCoE is a separate, four-cell laboratory dataset. The application never joins those records or presents any output as a safety or reuse decision. See [viva.md](viva.md) for a plain-language walkthrough, demo guide, and viva questions.
+
 ## Read-only data endpoints
 
 The web frontend reads generated artifacts through these GET routes. They never merge the two datasets and return HTTP 503 when an artifact has not been generated.
@@ -88,6 +106,8 @@ The web frontend reads generated artifacts through these GET routes. They never 
 ## Web frontend
 
 `frontend/` contains a React + TypeScript app: a landing page at `/` and the analysis workspace under `/app` (overview, 3D battery explorer, analytics, degradation analysis, insights, comparison, datasets, model performance, pipeline status, settings). It reads everything from the API above and labels each figure with its source. Local-pack and NASA results are never combined.
+
+For development, keep the API and Vite running in separate terminals. The landing page is `/`; the analysis workspace is `/app`.
 
 ```bash
 cd frontend

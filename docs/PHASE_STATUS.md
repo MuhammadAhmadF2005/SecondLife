@@ -14,6 +14,19 @@ This file is the team handoff board for implementation progress.
 | 7 - Tests/monitoring/CI/CD | Complete | Synthetic unit and API tests; GitHub Actions workflow |
 | 8 - Docker/final integration | Complete; supervised volume added | Non-root API; Compose mounts separate unsupervised and supervised artifacts; current Docker build not rerun |
 
+## Current verification
+
+Verified locally on 16 December 2026:
+
+- The full Python suite completed with 34 passing tests.
+- `npm run build` completed its TypeScript check and Vite production build.
+- Browser smoke checks confirmed that Datasets, Analytics, and Degradation Analysis render data through the frontend/API connection.
+- The NASA checkpoint table was regenerated from the four available raw NASA MATLAB files: 636 measured records across B0005, B0006, B0007, and B0018.
+- `GET /data/summary`, local profiles/clusters/PCA/rules, NASA cell histories, and model metadata returned data from the running API.
+- `git diff --check` completed without whitespace errors.
+
+The frontend data hook now handles cancellation of shared in-flight requests safely. This prevents a cancelled request from being reused as though it were active, which previously left some screens showing loading placeholders. The frontend build still reports the existing Vite `advancedChunks` deprecation and a large Three.js bundle; chart and 3D libraries are lazy-loaded.
+
 ## Phase 1 handoff
 
 Verified implementation:
@@ -53,8 +66,8 @@ Previously verified locally on 2026-12-12:
 - `docker compose up -d` started the API and its health check reached `healthy`.
 - The API ran as UID `10001`, not root.
 - `GET /health`, `POST /battery/assess`, and `POST /battery/recommend` returned HTTP 200; recommendation returned historical profiles from the mounted artifact directory.
-- At that time, capacity, forecast, and risk routes returned HTTP 501 because the local pack dataset had no measured targets.
+- The local pack dataset still has no measured targets; the experimental capacity, forecast, and risk routes use the separate NASA PCoE dataset.
 - `docker compose down` stopped and removed the test container and network.
-- The full test suite completed with 15 passing tests.
+- The full test suite completed with 15 passing tests at that point in the project history.
 
 The Compose stack serves both the dashboard and API from FastAPI. It mounts supervised model artifacts separately from the historical profile artifacts. Prefect orchestration remains an optional local flow rather than a deployed Prefect server/worker stack; MLflow is declared as a dependency but experiment logging/model promotion is not yet wired into the workflow.
