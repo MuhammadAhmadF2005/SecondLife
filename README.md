@@ -63,7 +63,7 @@ $env:PYTHONPATH="src"
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/` for the dashboard, `http://127.0.0.1:8000/docs` for the API schema, or `http://127.0.0.1:8000/model/info` for model provenance and validation metrics. The dashboard's “Fill NASA example” action loads a recorded input row for demonstration.
+Open `http://127.0.0.1:8000/` for the web app (see [Web frontend](#web-frontend)), `http://127.0.0.1:8000/legacy` for the original single-file dashboard, `http://127.0.0.1:8000/docs` for the API schema, or `http://127.0.0.1:8000/model/info` for model provenance and validation metrics. Until the frontend is built, `/` serves the original dashboard. The “Fill NASA example” actions load a recorded input row for demonstration.
 
 Capacity prediction accepts completed-discharge summary measurements from the NASA protocol and rejects inputs or outputs outside the observed training ranges. SOH is predicted capacity divided by the dataset's 2 Ah rated capacity. RUL is an experimental trend projection to NASA's 1.4 Ah laboratory EOL cutoff. The future-risk label is a greater-than-5% measured-capacity decrease over the next five discharge checkpoints; its positive labels are sparse, so its probabilities are experimental. The chronological validation selected a persistence forecast over linear extrapolation.
 
@@ -85,10 +85,23 @@ The web frontend reads generated artifacts through these GET routes. They never 
 
 `scripts/train_nasa_models.py` now also writes `nasa_cycles.csv`, the measured per-checkpoint table it trains on. Set `SECONDLIFEIQ_ARTIFACT_DIR` to read artifacts from a directory other than `artifacts/`.
 
+## Web frontend
+
+`frontend/` contains a React + TypeScript app: a landing page at `/` and the analysis workspace under `/app` (overview, 3D battery explorer, analytics, degradation analysis, insights, comparison, datasets, model performance, pipeline status, settings). It reads everything from the API above and labels each figure with its source. Local-pack and NASA results are never combined.
+
+```bash
+cd frontend
+npm install
+npm run dev     # http://localhost:5173 with API calls proxied to :8000
+npm run build   # writes frontend/dist, which FastAPI then serves at / and /app/*
+```
+
+Node 20.19+ or 22.12+ is required. See [`frontend/README.md`](frontend/README.md) for structure and data rules.
+
 ## Docker
 
 ```powershell
 docker compose up --build
 ```
 
-The API container runs as a non-root user. Docker excludes raw/processed datasets and generated artifacts from its build context; Compose mounts `artifacts/unsupervised/` and `artifacts/supervised/` read-only. Generate both artifact directories before using recommendations and supervised predictions. The Compose health check probes `/health`.
+The image builds the frontend in a Node stage and serves it with the API on port 8000. The API container runs as a non-root user. Docker excludes raw/processed datasets and generated artifacts from its build context; Compose mounts `artifacts/unsupervised/` and `artifacts/supervised/` read-only. Generate both artifact directories before using recommendations and supervised predictions. The Compose health check probes `/health`.
