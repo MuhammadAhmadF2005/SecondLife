@@ -9,7 +9,12 @@ export type ApiState<T> =
 // Small in-memory cache so navigating between screens does not refetch
 // artifact data that cannot change while the server is running.
 const cache = new Map<string, { at: number; value: unknown }>()
-const inflight = new Map<string, Promise<unknown>>()
+type InflightRequest<T> = {
+  promise: Promise<T>
+  controller: AbortController
+  subscribers: number
+}
+const inflight = new Map<string, InflightRequest<unknown>>()
 const TTL_MS = 60_000
 
 function toApiError(error: unknown): ApiError {
@@ -33,24 +38,42 @@ export function useApi<T>(key: string | null, fetcher: (signal: AbortSignal) => 
       setState({ status: 'success', data: hit.value as T })
       return
     }
-    const controller = new AbortController()
     setState((prev) => (prev.status === 'success' ? prev : { status: 'loading' }))
-    let promise = inflight.get(key) as Promise<T> | undefined
-    if (!promise) {
-      promise = fetcherRef.current(controller.signal)
-      inflight.set(key, promise)
-      promise.finally(() => inflight.delete(key)).catch(() => {})
+    let request = inflight.get(key) as InflightRequest<T> | undefined
+    if (!request || request.controller.signal.aborted) {
+      const controller = new AbortController()
+      request = {
+        promise: fetcherRef.current(controller.signal),
+        controller,
+        subscribers: 0,
+      }
+      inflight.set(key, request)
+      request.promise
+        .finally(() => {
+          if (inflight.get(key) === request) inflight.delete(key)
+        })
+        .catch(() => {})
     }
-    promise
+    const activeRequest = request
+    activeRequest.subscribers += 1
+    let active = true
+    activeRequest.promise
       .then((value) => {
         cache.set(key, { at: Date.now(), value })
-        if (!controller.signal.aborted) setState({ status: 'success', data: value })
+        if (active) setState({ status: 'success', data: value })
       })
       .catch((error: unknown) => {
-        if ((error as Error).name === 'AbortError' || controller.signal.aborted) return
+        if (!active || (error as Error).name === 'AbortError' || activeRequest.controller.signal.aborted) return
         setState({ status: 'error', error: toApiError(error) })
       })
-    return () => controller.abort()
+    return () => {
+      active = false
+      activeRequest.subscribers -= 1
+      if (activeRequest.subscribers === 0) {
+        if (inflight.get(key) === activeRequest) inflight.delete(key)
+        activeRequest.controller.abort()
+      }
+    }
   }, [key, nonce])
 
   const refetch = useCallback(() => {
