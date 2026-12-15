@@ -3,379 +3,437 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f3ed">
-  <title>SecondLifeIQ — Battery records</title>
+  <meta name="theme-color" content="#f1f4f5">
+  <title>Battery analysis | SecondLifeIQ</title>
   <style>
     :root {
       color-scheme: light;
-      --paper: #f5f3ed;
-      --surface: #fffefa;
-      --ink: #1d2927;
-      --muted: #68716d;
-      --line: #dedfd6;
-      --green: #245c4b;
-      --green-light: #e6eee8;
-      --amber: #a45b28;
-      --serif: Georgia, "Times New Roman", serif;
-      --sans: "Segoe UI", Arial, sans-serif;
+      --page: #f1f4f5;
+      --surface: #fff;
+      --soft: #f7f9fa;
+      --ink: #18272d;
+      --muted: #53646c;
+      --border: #dce4e7;
+      --accent: #156353;
+      --accent-dark: #104b40;
+      --accent-soft: #e8f3ef;
+      --error: #9b312a;
+      --error-soft: #fdf0ee;
+      --radius: 14px;
+      font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--page); color: var(--ink); }
+    h1, h2, h3, p, dl { margin: 0; }
+    a { color: var(--accent-dark); }
+    :focus-visible { outline: 3px solid #418d7d; outline-offset: 3px; }
+    button, input, select, textarea { font: inherit; }
+    button:disabled { cursor: wait; opacity: .65; }
 
-    body {
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-      font: 15px/1.55 var(--sans);
-    }
-
-    a { color: var(--green); }
-
-    .shell { max-width: 1160px; margin: 0 auto; padding: 0 34px; }
-
-    header {
+    .shell { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    .site-header { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .header-inner {
+      min-height: 68px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      min-height: 76px;
-      border-bottom: 1px solid var(--line);
+      gap: 16px;
     }
-
     .wordmark {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       color: var(--ink);
+      font-weight: 750;
+      letter-spacing: -.035em;
       text-decoration: none;
-      font-weight: 650;
-      letter-spacing: .01em;
+      white-space: nowrap;
     }
-
     .mark {
       display: grid;
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       place-items: center;
-      border: 1px solid var(--green);
-      border-radius: 50%;
-      color: var(--green);
-      font: 17px var(--serif);
+      border-radius: 9px;
+      background: var(--accent);
     }
-
-    nav { display: flex; gap: 25px; font-size: 13px; }
-    nav a { color: var(--muted); text-decoration: none; }
-    nav a:hover { color: var(--green); }
-
-    main { padding: 54px 0 72px; }
-
-    .eyebrow {
-      margin: 0 0 12px;
-      color: var(--green);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .12em;
-      text-transform: uppercase;
+    .battery {
+      position: relative;
+      width: 15px;
+      height: 10px;
+      margin-right: 2px;
+      border: 1px solid white;
+      border-radius: 2px;
     }
-
-    h1, h2, h3, p { margin-top: 0; }
-    h1, h2 { font-family: var(--serif); font-weight: 400; }
-    h1 { max-width: 720px; margin-bottom: 13px; font-size: clamp(38px, 5vw, 58px); line-height: 1.08; letter-spacing: -.035em; }
-    .intro { max-width: 650px; margin-bottom: 0; color: var(--muted); font-size: 16px; }
-
-    .status-line {
-      display: flex;
+    .battery::before, .battery::after { content: ""; position: absolute; background: white; }
+    .battery::before { inset: 2px 5px 2px 2px; border-radius: 1px; }
+    .battery::after { inset: 2px -3px 2px auto; width: 2px; border-radius: 0 1px 1px 0; }
+    .api-link {
+      min-height: 44px;
+      display: inline-flex;
       align-items: center;
-      gap: 9px;
-      margin-top: 22px;
       color: var(--muted);
-      font-size: 13px;
+      font-size: .875rem;
+      font-weight: 650;
+      text-decoration: none;
     }
+    .api-link:hover { color: var(--accent-dark); text-decoration: underline; }
 
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #b7bcb8; }
-    .status-dot.ok { background: #39805f; }
-    .status-dot.error { background: #ae4c3a; }
+    main { padding-block: 42px 50px; }
+    .intro {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 26px;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; letter-spacing: -.055em; }
+    .intro p { margin-top: 9px; color: var(--muted); }
+    .status-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 7px;
+      padding: 7px 11px;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: var(--muted);
+      background: var(--surface);
+      font-size: .8125rem;
+      font-weight: 600;
+    }
+    .status-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #7b8990; }
+    .status-dot.ok { background: #287e62; }
+    .status-dot.error { background: var(--error); }
 
-    .layout {
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 282px; gap: 22px; align-items: start; }
+    .card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .workflows { min-width: 0; }
+    .workflow-nav {
       display: grid;
-      grid-template-columns: minmax(0, 1.45fr) minmax(260px, .75fr);
-      gap: 22px;
-      margin-top: 42px;
-      align-items: start;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 7px;
+      background: var(--soft);
+      border-bottom: 1px solid var(--border);
+      border-radius: var(--radius) var(--radius) 0 0;
     }
-
-    .panel {
-      border: 1px solid var(--line);
+    .workflow-nav a {
+      display: grid;
+      min-height: 44px;
+      padding: 6px 7px;
+      place-items: center;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: var(--muted);
+      text-align: center;
+      font-size: .875rem;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    .workflow-nav a:hover { color: var(--accent-dark); background: var(--accent-soft); }
+    .workflow-nav a[aria-current="location"] {
+      border-color: var(--border);
+      color: var(--accent-dark);
       background: var(--surface);
+      box-shadow: inset 0 -2px var(--accent);
     }
 
-    .panel-head { padding: 24px 26px 18px; border-bottom: 1px solid var(--line); }
-    .panel-head h2 { margin: 0 0 5px; font-size: 25px; }
-    .panel-head p { margin: 0; color: var(--muted); font-size: 13px; }
-    .panel-body { padding: 24px 26px 26px; }
-
-    label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 650; }
-    .help { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
-
-    textarea {
-      display: block;
+    .panel { padding: clamp(18px, 3vw, 29px); }
+    .panel:not([hidden]) + .panel:not([hidden]) { border-top: 1px solid var(--border); }
+    .panel-head { margin-bottom: 22px; }
+    h2 { font-size: 1.45rem; line-height: 1.2; letter-spacing: -.035em; }
+    .panel-head p, .help { color: var(--muted); font-size: .875rem; }
+    .panel-head p { margin-top: 7px; }
+    form { display: grid; gap: 18px; }
+    fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+    legend { margin-bottom: 9px; padding: 0; color: var(--accent-dark); font-size: .8125rem; font-weight: 700; }
+    .field-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .field { display: grid; align-content: start; gap: 5px; min-width: 0; }
+    label { font-size: .875rem; font-weight: 650; }
+    input, textarea, select {
       width: 100%;
-      min-height: 150px;
-      resize: vertical;
-      padding: 14px;
-      border: 1px solid #cfd3ca;
-      border-radius: 2px;
-      background: #fbfaf6;
-      color: var(--ink);
-      font: 13px/1.55 Consolas, "Courier New", monospace;
-    }
-
-    textarea:focus, select:focus, button:focus-visible, a:focus-visible {
-      outline: 2px solid #5b8b77;
-      outline-offset: 2px;
-    }
-
-    .controls { display: flex; align-items: end; gap: 12px; margin-top: 16px; }
-    .select-wrap { width: 120px; }
-    select {
-      width: 100%;
-      height: 42px;
-      padding: 0 10px;
-      border: 1px solid #cfd3ca;
-      border-radius: 2px;
-      background: var(--surface);
-      color: var(--ink);
-    }
-
-    button {
+      min-width: 0;
       min-height: 42px;
-      padding: 0 18px;
-      border: 1px solid var(--green);
-      border-radius: 2px;
-      background: var(--green);
+      padding: 8px 10px;
+      border: 1px solid #bac9ce;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+    input::placeholder, textarea::placeholder { color: #687980; opacity: 1; }
+    textarea { display: block; resize: vertical; }
+    code, #profile { font-family: Consolas, "Cascadia Mono", monospace; font-size: .8125rem; }
+    code { overflow-wrap: anywhere; }
+    .controls { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+    .controls .field { flex: 0 1 165px; }
+    button {
+      width: fit-content;
+      min-height: 44px;
+      padding: 8px 15px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: var(--accent);
       color: white;
-      font: 600 13px var(--sans);
+      font-weight: 650;
       cursor: pointer;
     }
+    button:hover:not(:disabled) { background: var(--accent-dark); }
+    button.secondary { border-color: #a8c6bd; background: var(--surface); color: var(--accent-dark); }
+    button.secondary:hover:not(:disabled) { background: var(--accent-soft); }
 
-    button:hover { background: #194b3d; }
-    button:disabled { opacity: .6; cursor: wait; }
-    .result { margin-top: 22px; }
-    .result:empty { display: none; }
-    .message { margin: 0; padding: 13px 15px; background: var(--green-light); color: var(--ink); font-size: 13px; }
-    .message.error { background: #f6e8e4; color: #77382c; }
-
-    .result-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
-    .result-item { display: flex; justify-content: space-between; gap: 18px; padding: 14px 15px; border: 1px solid var(--line); }
-    .result-item strong { display: block; font-size: 14px; }
-    .result-item small { color: var(--muted); }
-    .score { white-space: nowrap; color: var(--green); font-size: 13px; font-weight: 650; }
-    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin-bottom: 16px; }
-    .field-grid label, .first-cycle { margin: 0; color: var(--ink); font-size: 12px; font-weight: 600; }
-    input {
-      display: block;
-      width: 100%;
-      height: 39px;
-      margin-top: 5px;
-      padding: 0 9px;
-      border: 1px solid #cfd3ca;
-      border-radius: 2px;
-      background: #fbfaf6;
-      color: var(--ink);
-      font: 13px var(--sans);
+    .aside { padding: 18px; }
+    .aside h2 { margin-bottom: 10px; font-size: 1rem; letter-spacing: -.02em; }
+    .data-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: .8125rem;
     }
-    textarea, input, select { font-variant-numeric: tabular-nums; }
-    .secondary { background: transparent; color: var(--green); }
-    .secondary:hover { background: var(--green-light); }
-    .result-title { margin: 0 0 9px; font: 19px var(--serif); }
-    .result-rows { margin: 0; }
-    .result-rows .data-row { font-size: 13px; }
-    .first-cycle { flex: 1; }
-
-    .side-panel { padding: 23px 24px; }
-    .side-panel h3 { margin-bottom: 12px; font: 22px var(--serif); }
-    .side-panel p { margin-bottom: 15px; color: var(--muted); font-size: 13px; }
-    .rule { height: 1px; margin: 19px 0; background: var(--line); }
-    .data-row { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
     .data-row:last-child { border-bottom: 0; }
-    .data-row span:last-child { color: var(--muted); text-align: right; }
-    .notice { padding: 12px 13px; border-left: 2px solid #bd7d3b; background: #f8f2e8; color: #5f4b35; font-size: 12px; }
-
-    footer { padding: 17px 0 25px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
-    footer .shell { display: flex; justify-content: space-between; gap: 14px; }
-
-    @media (max-width: 760px) {
-      .shell { padding: 0 20px; }
-      nav { gap: 14px; }
-      main { padding-top: 38px; }
-      .layout { grid-template-columns: 1fr; margin-top: 30px; }
+    .data-row dt { color: var(--muted); }
+    .data-row dd { margin: 0; font-weight: 650; text-align: right; overflow-wrap: anywhere; }
+    .notice { padding: 10px 12px; border-radius: 7px; background: var(--soft); color: var(--muted); font-size: .8125rem; }
+    .aside .notice { margin-top: 12px; }
+    .result:not(:empty) { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .result-title { margin-bottom: 4px; font-size: 1rem; }
+    .result-rows { margin-bottom: 10px; }
+    .result-rows dd { max-width: 64%; }
+    .message { color: var(--muted); font-size: .875rem; }
+    .message.error { padding: 10px 12px; border-radius: 7px; background: var(--error-soft); color: var(--error); }
+    .result-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .result-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: .875rem;
+    }
+    .result-item div { min-width: 0; overflow-wrap: anywhere; }
+    .result-item small { display: block; color: var(--muted); }
+    .score {
+      flex: none;
+      padding: 3px 7px;
+      border-radius: 5px;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
     }
 
-    @media (max-width: 460px) {
-      header { align-items: flex-start; flex-direction: column; justify-content: center; gap: 10px; padding: 15px 0; }
-      nav { flex-wrap: wrap; }
-      .panel-head, .panel-body { padding-right: 19px; padding-left: 19px; }
-      .controls { align-items: stretch; flex-direction: column; }
-      .select-wrap { width: 100%; }
-      .field-grid { grid-template-columns: 1fr; }
-      footer .shell { flex-direction: column; }
+    @media (max-width: 820px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .shell { width: calc(100% - 28px); }
+      main { padding-top: 28px; }
+      .intro { flex-direction: column; gap: 10px; margin-bottom: 20px; }
+      .status-line { margin-top: 0; }
+      .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 420px) {
+      .field-grid { grid-template-columns: minmax(0, 1fr); }
+      .controls .field { flex: 1 1 120px; }
+      .controls button { width: 100%; }
+      .workflow-nav a { font-size: .75rem; }
+      .result-rows .data-row { display: block; }
+      .result-rows dd { max-width: none; margin-top: 4px; text-align: left; }
     }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header>
+  <header class="site-header">
+    <div class="shell header-inner">
       <a class="wordmark" href="/" aria-label="SecondLifeIQ home">
-        <span class="mark" aria-hidden="true">S</span>
-        <span>SecondLifeIQ</span>
+        <span class="mark" aria-hidden="true"><span class="battery"></span></span>
+        SecondLifeIQ
       </a>
-      <nav aria-label="Main navigation">
-        <a href="#estimates">Estimates</a>
-        <a href="#records">Battery records</a>
-        <a href="/docs">API reference</a>
-      </nav>
-    </header>
+      <a class="api-link" href="/docs">API reference</a>
+    </div>
+  </header>
 
-    <main>
-      <p class="eyebrow">Lifecycle records · Research workspace</p>
-      <h1>Better context for a battery’s next chapter.</h1>
-      <p class="intro">Estimate capacity from completed discharge measurements, review a capacity trend, and compare operating histories.</p>
-      <div class="status-line" aria-live="polite">
-        <span id="status-dot" class="status-dot"></span>
-        <span id="service-status">Checking the service…</span>
+  <main class="shell">
+    <div class="intro">
+      <div>
+        <h1>Battery analysis</h1>
+        <p>Estimate capacity, forecast degradation, or compare historical battery records.</p>
       </div>
+      <div class="status-line" role="status">
+        <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+        <span id="service-status">Checking service</span>
+      </div>
+    </div>
 
-      <div class="layout" id="estimates">
-        <section class="panel" aria-labelledby="capacity-title">
+    <div class="workspace">
+      <div class="card workflows">
+        <nav class="workflow-nav" aria-label="Analysis tools">
+          <a href="#estimates">Capacity &amp; SOH</a>
+          <a href="#history">Forecast &amp; risk</a>
+          <a href="#records">Historical comparison</a>
+        </nav>
+
+        <section class="panel" id="estimates" aria-labelledby="capacity-title">
           <div class="panel-head">
-            <p class="eyebrow">NASA PCoE · Four laboratory cells</p>
-            <h2 id="capacity-title">Estimate measured capacity</h2>
-            <p>Enter the summary of a completed discharge. Inputs should use the NASA dataset’s units and protocol.</p>
+            <h2 id="capacity-title">Capacity estimate</h2>
+            <p>Enter measurements from a completed discharge using the NASA PCoE lab protocol.</p>
           </div>
-          <div class="panel-body">
-            <form id="capacity-form">
+          <form id="capacity-form">
+            <fieldset>
+              <legend>Discharge setup</legend>
               <div class="field-grid">
-                <label>Discharge checkpoint
+                <label class="field">Checkpoint number
                   <input name="cycle_index" type="number" min="1" step="1" required>
                 </label>
-                <label>Ambient temperature (°C)
+                <label class="field">Ambient temperature (°C)
                   <input name="ambient_temperature_c" type="number" step="any" required>
                 </label>
-                <label>Discharge duration (s)
+                <label class="field">Duration (s)
                   <input name="discharge_duration_s" type="number" min="0.001" step="any" required>
                 </label>
-                <label>Mean voltage (V)
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Voltage and current</legend>
+              <div class="field-grid">
+                <label class="field">Mean voltage (V)
                   <input name="discharge_voltage_mean_v" type="number" step="any" required>
                 </label>
-                <label>Minimum voltage (V)
+                <label class="field">Minimum voltage (V)
                   <input name="discharge_voltage_min_v" type="number" step="any" required>
                 </label>
-                <label>Maximum voltage (V)
+                <label class="field">Maximum voltage (V)
                   <input name="discharge_voltage_max_v" type="number" step="any" required>
                 </label>
-                <label>End voltage (V)
+                <label class="field">End voltage (V)
                   <input name="discharge_voltage_end_v" type="number" step="any" required>
                 </label>
-                <label>Mean discharge current (A)
+                <label class="field">Mean current (A)
                   <input name="discharge_current_mean_a" type="number" min="0.001" step="any" required>
                 </label>
-                <label>Mean temperature (°C)
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Discharge temperature</legend>
+              <div class="field-grid">
+                <label class="field">Mean (°C)
                   <input name="discharge_temperature_mean_c" type="number" step="any" required>
                 </label>
-                <label>Maximum temperature (°C)
+                <label class="field">Maximum (°C)
                   <input name="discharge_temperature_max_c" type="number" step="any" required>
                 </label>
-                <label>End temperature (°C)
+                <label class="field">End (°C)
                   <input name="discharge_temperature_end_c" type="number" step="any" required>
                 </label>
               </div>
-              <p class="help">Model validation holds out entire batteries. Current validation covers only four NASA PCoE cells.</p>
-              <button id="capacity-button" type="submit">Estimate capacity and SOH</button>
-            </form>
-            <div id="capacity-results" class="result" aria-live="polite"></div>
-          </div>
+            </fieldset>
+            <button id="capacity-button" type="submit">Estimate capacity and SOH</button>
+          </form>
+          <div id="capacity-results" class="result" aria-live="polite"></div>
         </section>
 
-        <section class="panel" aria-labelledby="history-title">
+        <section class="panel" id="history" aria-labelledby="history-title">
           <div class="panel-head">
-            <p class="eyebrow">Measured capacity history</p>
             <h2 id="history-title">Forecast and degradation risk</h2>
-            <p>Enter measured capacity checkpoints in Ah, oldest first. Use at least six for risk classification.</p>
+            <p>Enter at least six measured capacity checkpoints, oldest first.</p>
           </div>
-          <div class="panel-body">
-            <form id="history-form">
+          <form id="history-form">
+            <div class="field">
               <label for="capacity-history">Capacity history (Ah)</label>
-              <textarea id="capacity-history" name="capacity_history" rows="5" placeholder="1.85, 1.84, 1.82, 1.81, 1.79, 1.78" required></textarea>
-              <div class="controls">
-                <label class="first-cycle">First checkpoint number
-                  <input name="first_cycle_index" type="number" min="1" value="1" required>
-                </label>
-                <label class="first-cycle">Forecast horizon
-                  <input name="horizon" type="number" min="1" max="100" value="5" required>
-                </label>
-              </div>
-              <div class="controls">
-                <button id="forecast-button" type="button">Forecast capacity &amp; RUL</button>
-                <button id="risk-button" class="secondary" type="button">Estimate future risk</button>
-              </div>
-            </form>
-            <div id="history-results" class="result" aria-live="polite"></div>
-          </div>
+              <textarea id="capacity-history" name="capacity_history" rows="4" placeholder="1.85, 1.84, 1.82, 1.81, 1.79, 1.78" required></textarea>
+            </div>
+            <div class="controls">
+              <label class="field">First checkpoint number
+                <input name="first_cycle_index" type="number" min="1" value="1" required>
+              </label>
+              <label class="field">Forecast horizon
+                <input name="horizon" type="number" min="1" max="100" value="5" required>
+              </label>
+            </div>
+            <div class="controls">
+              <button id="forecast-button" type="submit">Forecast capacity &amp; RUL</button>
+              <button id="risk-button" class="secondary" type="button">Estimate future risk</button>
+            </div>
+          </form>
+          <div id="history-results" class="result" aria-live="polite"></div>
         </section>
-      </div>
 
-      <div class="layout" id="records">
-        <section class="panel" aria-labelledby="compare-title">
+        <section class="panel" id="records" aria-labelledby="compare-title">
           <div class="panel-head">
-            <p class="eyebrow">Historical comparison</p>
-            <h2 id="compare-title">Find similar operating profiles</h2>
-            <p>Enter observed fields from one battery profile. Results are historical matches, not a safety assessment.</p>
+            <h2 id="compare-title">Compare battery records</h2>
+            <p>Find historical records with similar operating measurements.</p>
           </div>
-          <div class="panel-body">
-            <form id="compare-form">
-              <label for="profile">Observed profile fields</label>
-              <p class="help">Use numeric field names such as <code>battery_temperature_c_mean</code> and <code>load_current_a_mean</code>.</p>
-              <textarea id="profile" name="profile" required spellcheck="false" aria-describedby="profile-help" placeholder='{"battery_temperature_c_mean": 28.4, "load_current_a_mean": 2.5}'></textarea>
-              <div id="profile-help" class="help">Paste a JSON object containing the measurements you have. Leave unknown fields out.</div>
-              <div class="controls">
-                <div class="select-wrap">
-                  <label for="top-k">Records to show</label>
-                  <select id="top-k" name="top_k">
-                    <option value="3">3 records</option>
-                    <option value="5" selected>5 records</option>
-                    <option value="10">10 records</option>
-                    <option value="20">20 records</option>
-                  </select>
-                </div>
-                <button id="submit-button" type="submit">Compare records</button>
+          <form id="compare-form">
+            <div class="field">
+              <label for="profile">Observed profile fields (JSON)</label>
+              <textarea id="profile" name="profile" rows="5" required spellcheck="false" aria-describedby="profile-help" placeholder='{"battery_temperature_c_mean": 28.4, "load_current_a_mean": 2.5}'></textarea>
+              <p id="profile-help" class="help">Use numeric values and leave out measurements you don’t have.</p>
+            </div>
+            <div class="controls">
+              <div class="field">
+                <label for="top-k">Records to show</label>
+                <select id="top-k" name="top_k">
+                  <option value="3">3 records</option>
+                  <option value="5" selected>5 records</option>
+                  <option value="10">10 records</option>
+                  <option value="20">20 records</option>
+                </select>
               </div>
-            </form>
-            <div id="results" class="result" aria-live="polite"></div>
-          </div>
+              <button id="submit-button" type="submit">Compare records</button>
+            </div>
+          </form>
+          <div id="results" class="result" aria-live="polite"></div>
         </section>
-
-        <aside class="panel side-panel" aria-labelledby="scope-title">
-          <p class="eyebrow">Dataset at a glance</p>
-          <h3 id="scope-title">What’s in this workspace</h3>
-          <p>Local operating profiles stay separate from the NASA cell records used for supervised estimates.</p>
-          <div class="data-row"><span>Historical profiles</span><span id="profile-count">Loading…</span></div>
-          <div class="data-row"><span>NASA capacity observations</span><span id="capacity-count">Loading…</span></div>
-          <div class="data-row"><span>Capacity model</span><span id="model-status">Loading…</span></div>
-          <div class="data-row"><span>Risk training positives</span><span id="risk-count">Loading…</span></div>
-          <div class="rule"></div>
-          <div class="notice">Capacity, SOH, RUL and risk are experimental lab-data estimates. The available datasets contain no validated reuse-suitability or safety labels; this tool cannot certify either.</div>
-        </aside>
       </div>
-    </main>
-  </div>
 
-  <footer>
-    <div class="shell">
-      <span>SecondLifeIQ · Battery lifecycle research</span>
-      <span>Experimental decision support; not a certification tool.</span>
+      <aside class="card aside" aria-labelledby="scope-title">
+        <h2 id="scope-title">Data and models</h2>
+        <dl>
+          <div class="data-row"><dt>Historical profiles</dt><dd id="profile-count">Loading…</dd></div>
+          <div class="data-row"><dt>NASA capacity observations</dt><dd id="capacity-count">Loading…</dd></div>
+          <div class="data-row"><dt>Capacity model</dt><dd id="model-status">Loading…</dd></div>
+          <div class="data-row"><dt>Risk training positives</dt><dd id="risk-count">Loading…</dd></div>
+        </dl>
+        <p class="notice">The supervised models use four NASA lab cells. Historical matches and lab estimates cannot certify reuse suitability or safety.</p>
+      </aside>
     </div>
-  </footer>
+  </main>
 
   <script>
+    const workflowLinks = [...document.querySelectorAll(".workflow-nav a")];
+    const workflowPanels = [...document.querySelectorAll(".workflows .panel")];
+
+    function selectWorkflow(hash) {
+      const active = workflowLinks.find((link) => link.hash === hash) ?? workflowLinks[0];
+      for (const link of workflowLinks) {
+        if (link === active) {
+          link.setAttribute("aria-current", "location");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      }
+      for (const panel of workflowPanels) {
+        panel.hidden = `#${panel.id}` !== active.hash;
+      }
+    }
+
+    for (const link of workflowLinks) {
+      link.addEventListener("click", (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+        selectWorkflow(link.hash);
+      });
+    }
+    window.addEventListener("hashchange", () => selectWorkflow(location.hash));
+    selectWorkflow(location.hash);
+
     const statusDot = document.getElementById("status-dot");
     const serviceStatus = document.getElementById("service-status");
     const profileCount = document.getElementById("profile-count");
@@ -384,6 +442,10 @@
     const riskCount = document.getElementById("risk-count");
     const resultBox = document.getElementById("results");
     const submitButton = document.getElementById("submit-button");
+    const forecastButton = document.getElementById("forecast-button");
+    const riskButton = document.getElementById("risk-button");
+    const historyForm = document.getElementById("history-form");
+    const historyResults = document.getElementById("history-results");
 
     async function checkService() {
       try {
@@ -392,9 +454,7 @@
         const health = await response.json();
         statusDot.classList.add("ok");
         const models = health.supervised_models;
-        serviceStatus.textContent = models.capacity_model_loaded
-          ? "Service connected · NASA prediction models loaded"
-          : "Service connected · prediction artifacts not loaded";
+        serviceStatus.textContent = "Service online";
         profileCount.textContent = health.profiles_loaded;
         modelStatus.textContent = models.capacity_model_loaded ? "Loaded" : "Unavailable";
         capacityCount.textContent = models.capacity_observations || "Unavailable";
@@ -418,26 +478,29 @@
       target.replaceChildren(paragraph);
     }
 
-    function renderSummary(target, title, rows, note, isWarning) {
+    function renderSummary(target, title, rows, note) {
       const heading = document.createElement("h3");
       heading.className = "result-title";
       heading.textContent = title;
-      const list = document.createElement("div");
+      const list = document.createElement("dl");
       list.className = "result-rows";
       for (const [label, value] of rows) {
         const row = document.createElement("div");
         row.className = "data-row";
-        const name = document.createElement("span");
+        const name = document.createElement("dt");
         name.textContent = label;
-        const result = document.createElement("span");
+        const result = document.createElement("dd");
         result.textContent = value;
         row.append(name, result);
         list.append(row);
       }
-      const paragraph = document.createElement("p");
-      paragraph.className = isWarning ? "notice" : "help";
-      paragraph.textContent = note;
-      target.replaceChildren(heading, list, paragraph);
+      target.replaceChildren(heading, list);
+      if (note) {
+        const paragraph = document.createElement("p");
+        paragraph.className = "notice";
+        paragraph.textContent = note;
+        target.append(paragraph);
+      }
     }
 
     async function postJson(path, payload) {
@@ -446,10 +509,12 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const body = await response.json();
+      const body = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(typeof body.detail === "string" ? body.detail : "The request failed.");
+        const detail = body?.detail;
+        throw new Error(typeof detail === "string" ? detail : `The request failed (${response.status}).`);
       }
+      if (body === null) throw new Error("The service returned an unreadable response.");
       return body;
     }
 
@@ -459,7 +524,8 @@
       if (values.length < 6 || values.some((value) => !Number.isFinite(value) || value <= 0)) {
         throw new Error("Enter at least six positive, finite capacities in Ah.");
       }
-      const form = new FormData(document.getElementById("history-form"));
+      if (values.length > 1000) throw new Error("Enter no more than 1,000 checkpoints.");
+      const form = new FormData(historyForm);
       return {
         capacity_history_ah: values,
         first_cycle_index: Number(form.get("first_cycle_index")),
@@ -467,16 +533,9 @@
       };
     }
 
-    function showMessage(message, isError) {
-      const paragraph = document.createElement("p");
-      paragraph.className = isError ? "message error" : "message";
-      paragraph.textContent = message;
-      resultBox.replaceChildren(paragraph);
-    }
-
     function renderResults(results) {
       if (!results.length) {
-        showMessage("No comparable records were found for those fields.", false);
+        showResult(resultBox, "No comparable records were found for those fields.", false);
         return;
       }
       const list = document.createElement("ul");
@@ -524,7 +583,6 @@
             ["NASA experimental EOL cutoff", result.nasa_experimental_eol_threshold.threshold_reached ? "At or below 1.4 Ah" : "Above 1.4 Ah"],
           ],
           note,
-          true,
         );
       } catch (error) {
         showResult(document.getElementById("capacity-results"), error.message, true);
@@ -534,14 +592,16 @@
       }
     });
 
-    document.getElementById("forecast-button").addEventListener("click", async () => {
-      const button = document.getElementById("forecast-button");
-      button.disabled = true;
+    historyForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (forecastButton.disabled) return;
+      forecastButton.disabled = riskButton.disabled = true;
+      forecastButton.textContent = "Forecasting…";
       try {
         const payload = readCapacityHistory();
         const result = await postJson("/battery/forecast", payload);
         renderSummary(
-          document.getElementById("history-results"),
+          historyResults,
           "Capacity forecast and remaining life",
           [
             ["Next forecast (Ah)", result.forecast_capacity_ah.map((value) => value.toFixed(3)).join(", ")],
@@ -550,42 +610,48 @@
             ["Forecast method", result.method],
           ],
           result.disclaimer,
-          true,
         );
       } catch (error) {
-        showResult(document.getElementById("history-results"), error.message, true);
+        showResult(historyResults, error.message, true);
       } finally {
-        button.disabled = false;
+        forecastButton.disabled = riskButton.disabled = false;
+        forecastButton.textContent = "Forecast capacity & RUL";
       }
     });
 
-    document.getElementById("risk-button").addEventListener("click", async () => {
-      const button = document.getElementById("risk-button");
-      button.disabled = true;
+    riskButton.addEventListener("click", async () => {
+      if (!historyForm.elements.first_cycle_index.reportValidity()) return;
+      forecastButton.disabled = riskButton.disabled = true;
+      riskButton.textContent = "Estimating…";
       try {
         const { capacity_history_ah, first_cycle_index } = readCapacityHistory();
         const result = await postJson("/battery/classify-risk", {
           capacity_history_ah,
           first_cycle_index,
         });
-        const validation = result.grouped_validation;
+        const validation = result.grouped_validation ?? {};
+        const rows = [
+          ["Risk category", result.label.replaceAll("_", " ")],
+          ["Estimated probability", `${(result.probability_elevated * 100).toFixed(1)}%`],
+          ["Five-checkpoint loss threshold", `${result.capacity_loss_threshold_pct}%`],
+        ];
+        if (typeof validation.f1 === "number") {
+          rows.push(["Grouped validation F1", validation.f1.toFixed(3)]);
+        }
+        if (typeof validation.positive_labels === "number" && typeof validation.observations === "number") {
+          rows.push(["Positive training labels", `${validation.positive_labels} of ${validation.observations}`]);
+        }
         renderSummary(
-          document.getElementById("history-results"),
+          historyResults,
           "Experimental five-checkpoint risk estimate",
-          [
-            ["Risk category", result.label.replace("_", " ")],
-            ["Estimated probability", `${(result.probability_elevated * 100).toFixed(1)}%`],
-            ["Five-checkpoint loss threshold", `${result.capacity_loss_threshold_pct}%`],
-            ["Grouped validation F1", validation.f1.toFixed(3)],
-            ["Positive training labels", `${validation.positive_labels} of ${validation.observations}`],
-          ],
-          `${result.validation_warning}. ${result.disclaimer}`,
-          true,
+          rows,
+          [result.validation_warning, result.disclaimer].filter(Boolean).join(" "),
         );
       } catch (error) {
-        showResult(document.getElementById("history-results"), error.message, true);
+        showResult(historyResults, error.message, true);
       } finally {
-        button.disabled = false;
+        forecastButton.disabled = riskButton.disabled = false;
+        riskButton.textContent = "Estimate future risk";
       }
     });
 
@@ -601,26 +667,20 @@
           throw new Error("Every profile value must be a finite number.");
         }
       } catch (error) {
-        showMessage(error.message, true);
+        showResult(resultBox, error.message, true);
         return;
       }
 
       submitButton.disabled = true;
       submitButton.textContent = "Comparing…";
       try {
-        const response = await fetch("/battery/recommend", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ profile, top_k: Number(document.getElementById("top-k").value) }),
+        const body = await postJson("/battery/recommend", {
+          profile,
+          top_k: Number(document.getElementById("top-k").value),
         });
-        const body = await response.json();
-        if (!response.ok) {
-          const detail = typeof body.detail === "string" ? body.detail : "The comparison request could not be completed.";
-          throw new Error(detail);
-        }
         renderResults(body.results);
       } catch (error) {
-        showMessage(error.message || "The comparison request failed.", true);
+        showResult(resultBox, error.message, true);
       } finally {
         submitButton.disabled = false;
         submitButton.textContent = "Compare records";
