@@ -12,7 +12,9 @@ import { fmt } from '@/lib/format'
 type Metric = 'capacity' | 'soh'
 
 /** Measured capacity (or SOH) for several NASA cells with toggles, zoom and reset. */
-export function CapacityChart({ histories, height = 'h-80' }: { histories: NasaCellHistory[]; height?: string }) {
+export function CapacityChart({ histories, height = 'h-80', onHoverCheckpoint }: { histories: NasaCellHistory[]; height?: string; onHoverCheckpoint?: (checkpoint: number) => void }) {
+  const hoverRef = useRef(onHoverCheckpoint)
+  hoverRef.current = onHoverCheckpoint
   const [metric, setMetric] = useState<Metric>('capacity')
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const chart = useRef<ECInstance | null>(null)
@@ -111,7 +113,17 @@ export function CapacityChart({ histories, height = 'h-80' }: { histories: NasaC
         </div>
       </div>
       <div className={`mt-3 ${height} min-h-0 flex-1`}>
-        <Chart option={option} onReady={(c) => (chart.current = c)} ariaLabel="Measured capacity by discharge checkpoint for NASA cells" />
+        <Chart
+          option={option}
+          onReady={(c) => {
+            chart.current = c
+            // Report the checkpoint under the axis pointer so other views can follow it.
+            c.on('updateAxisPointer', (e: unknown) => {
+              const value = (e as { axesInfo?: { value: number }[] }).axesInfo?.[0]?.value
+              if (value != null) hoverRef.current?.(Math.round(value))
+            })
+          }}
+          ariaLabel="Measured capacity by discharge checkpoint for NASA cells" />
       </div>
     </div>
   )

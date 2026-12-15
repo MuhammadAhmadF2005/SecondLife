@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { SourceTag } from '@/components/ui/SourceTag'
 import { ErrorState } from '@/components/ui/States'
+import { artifactMissing, SubsetComposition } from '@/components/local/LocalReport'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useLocalProfiles } from '@/lib/hooks/useData'
 import { useNasaHistories } from '@/lib/hooks/useNasaHistories'
@@ -72,7 +73,7 @@ export default function ExplorerPage() {
         />
         {mode === 'local' ? (
           <Select aria-label="Battery pack" value={packId ?? ''} onChange={(e) => setParam('pack', e.target.value)} disabled={!profiles.data} className="w-56">
-            {!profiles.data && <option>No pack profiles</option>}
+            {!profiles.data && <option>{artifactMissing(profiles) ? 'All 26 packs (not processed)' : 'Loading packs…'}</option>}
             {profiles.data?.profiles.map((p) => (
               <option key={p.battery_id} value={p.battery_id}>
                 {p.battery_id} · {SUBSET_LABEL[p.subset]}
@@ -109,7 +110,7 @@ export default function ExplorerPage() {
             />
           </Suspense>
           <div className="absolute left-4 top-4 flex flex-col gap-1">
-            <p className="font-mono text-[12px] text-fg-muted">{mode === 'local' ? packId ?? 'No pack loaded' : cellId}</p>
+            <p className="font-mono text-[12px] text-fg-muted">{mode === 'local' ? packId ?? 'Local battery pack' : cellId}</p>
             <p className="text-[12px] text-fg-faint">{mode === 'local' ? 'Conceptual pack model' : 'Conceptual cell model'}</p>
           </div>
           <div className="absolute bottom-4 left-4 flex items-center gap-3 rounded-md border border-white/8 bg-ink-950/70 px-2.5 py-1.5 text-[11.5px] text-fg-muted backdrop-blur-md">
@@ -207,6 +208,7 @@ function FieldRows({ fields, values }: { fields: ComponentInfo['fields']; values
 
 function LocalDetails({ selected, profiles, packId }: { selected?: ComponentInfo; profiles: ReturnType<typeof useLocalProfiles>; packId: string | null }) {
   const pack = profiles.data?.profiles.find((p) => p.battery_id === packId)
+  if (artifactMissing(profiles)) return <LocalDetailsFromReport selected={selected} />
   if (profiles.status === 'error') return <ErrorState error={profiles.error} onRetry={profiles.refetch} />
   if (!pack) return <Skeleton className="h-48" />
   const values = pack as unknown as Record<string, number | null>
@@ -242,6 +244,47 @@ function LocalDetails({ selected, profiles, packId }: { selected?: ComponentInfo
           <p className="mt-2 font-mono text-[11.5px] text-fg-faint">{clusterCounts.map(([k, v]) => `C${k} ${v}`).join('  ')}</p>
         </div>
       )}
+    </Panel>
+  )
+}
+
+/** What each part records, with the dataset's composition, when per-pack values are not processed. */
+function LocalDetailsFromReport({ selected }: { selected?: ComponentInfo }) {
+  if (selected && !selected.measured) {
+    return (
+      <Panel title={selected.label} meta={<Badge>Illustrative</Badge>}>
+        <p className="text-[13px] leading-5 text-fg-muted">{selected.description}</p>
+      </Panel>
+    )
+  }
+  const groups = selected ? [selected] : LOCAL_COMPONENTS.filter((c) => c.measured)
+  return (
+    <Panel
+      title={selected ? selected.label : 'What the pack records'}
+      description={selected ? selected.description : 'Every local pack logs the same fields. Select a part to see what is measured there.'}
+      meta={<SourceTag source="documented" />}
+    >
+      <ul className="flex flex-col gap-3">
+        {groups.map((g) => (
+          <li key={g.id}>
+            {!selected && <p className="mb-1 text-[12px] text-fg-muted">{g.label}</p>}
+            <ul className="divide-y divide-white/6">
+              {g.fields.map((f) => (
+                <li key={f.key} className="flex items-baseline justify-between gap-3 py-1.5 text-[13px]">
+                  <span>{f.label}</span>
+                  <span className="font-mono text-[12px] text-fg-faint">{f.unit}</span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      {!selected && (
+        <div className="mt-5 border-t border-white/6 pt-4">
+          <SubsetComposition compact />
+        </div>
+      )}
+      <p className="mt-4 text-[11.5px] leading-4 text-fg-faint">Per-pack medians and similar-pack search appear once the 26-pack dataset is processed on this machine.</p>
     </Panel>
   )
 }

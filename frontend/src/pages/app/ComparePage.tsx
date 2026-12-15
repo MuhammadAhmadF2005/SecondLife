@@ -14,6 +14,8 @@ import { useMutation } from '@/lib/hooks/useApi'
 import { api } from '@/lib/api/endpoints'
 import type { NasaCheckpoint, ProfileFeature, RecommendationRequest } from '@/lib/api/types'
 import { fmt, PROFILE_FEATURE_META, SUBSET_LABEL } from '@/lib/format'
+import { artifactMissing, LocalDataNote, SubsetComposition, SUBSET_COLORS } from '@/components/local/LocalReport'
+import { LOCAL_REPORT } from '@/lib/facts'
 
 type Mode = 'local' | 'nasa'
 const PACK_COLORS = ['#00D5E8', '#B8F36A', '#F5AD48', '#9C8CFF']
@@ -162,6 +164,7 @@ function LocalCompare() {
     void similarity.run({ profile: Object.fromEntries(FEATURES.filter((f) => base[f] != null).map((f) => [f, base[f] as number])), top_k: 20 })
   }
 
+  if (artifactMissing(profiles)) return <LocalCompareFromReport />
   if (profiles.status === 'error') return <ErrorState error={profiles.error} onRetry={profiles.refetch} />
   if (!profiles.data) return <ChartSkeleton className="h-96" />
   return (
@@ -219,6 +222,40 @@ function LocalCompare() {
             )}
           </Panel>
         </div>
+      </div>
+    </>
+  )
+}
+
+/** Subset-level comparison from the report when per-pack profiles are not processed. */
+function LocalCompareFromReport() {
+  const maxPerPack = Math.max(...LOCAL_REPORT.subsets.map((s) => s.rows / s.packs))
+  return (
+    <>
+      <LocalDataNote>Pack-to-pack comparison needs per-pack profiles, so the three subsets are compared here using figures from the project report.</LocalDataNote>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Panel title="Telemetry by subset" description="Hover a subset to see its share." meta={<SourceTag source="documented" />}>
+          <SubsetComposition />
+        </Panel>
+        <Panel title="Rows recorded per pack" description="Average raw rows per pack in each subset, a rough proxy for how long packs were logged." meta={<SourceTag source="documented" />}>
+          <ul className="flex flex-col gap-4">
+            {LOCAL_REPORT.subsets.map((s) => {
+              const perPack = s.rows / s.packs
+              return (
+                <li key={s.name}>
+                  <div className="flex items-baseline justify-between text-[13px]">
+                    <span className="inline-flex items-center gap-2"><span className="size-2 rounded-full" style={{ background: SUBSET_COLORS[s.name] }} />{SUBSET_LABEL[s.name]}</span>
+                    <span className="font-mono text-[12.5px] tabular">{fmt.compact(perPack)} rows/pack</span>
+                  </div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink-950">
+                    <div className="h-full rounded-full" style={{ width: `${(perPack / maxPerPack) * 100}%`, background: SUBSET_COLORS[s.name] }} />
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="mt-4 text-[11.5px] leading-4 text-fg-faint">Sampling rates and mission profiles differ between packs, so row counts are not a measure of age or health.</p>
+        </Panel>
       </div>
     </>
   )

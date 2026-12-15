@@ -1,37 +1,50 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleX } from 'lucide-react'
 import { Panel } from '@/components/ui/Panel'
 import { Stat } from '@/components/ui/Stat'
 import { SourceTag } from '@/components/ui/SourceTag'
 import { Badge } from '@/components/ui/Badge'
-import { Segmented } from '@/components/ui/Controls'
 import { ErrorState } from '@/components/ui/States'
 import { ChartSkeleton, Skeleton } from '@/components/ui/Skeleton'
 import { MiniSeries } from '@/components/ui/MiniSeries'
 import { CapacityChart } from '@/components/charts/CapacityChart'
 import { Chart } from '@/components/charts/LazyChart'
 import { baseAxis, baseTooltip, chartColors, fontMono } from '@/components/charts/theme'
-import { CellIllustration } from '@/components/three/CellIllustration'
+import { CellTimeline } from '@/components/nasa/CellTimeline'
+import { artifactMissing, ClusterQuality, PcaVariance, SubsetComposition } from '@/components/local/LocalReport'
 import { useNasaHistories, cellColor } from '@/lib/hooks/useNasaHistories'
 import { useDataSummary, useLocalClusters, useLocalProfiles, useLocalRules, useModelInfo } from '@/lib/hooks/useData'
 import { useApiStatus } from '@/lib/apiStatus'
-import { localInsights, modelInsights, nasaInsights } from '@/lib/insights'
+import { localInsights, modelInsights, nasaInsights, reportLocalInsights } from '@/lib/insights'
 import { DOCUMENTED } from '@/lib/facts'
 import { fmt, SUBSET_LABEL } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
-const CellStage = lazy(() => import('@/components/three/CellStage'))
-
 export default function OverviewPage() {
   const histories = useNasaHistories()
   const [cellId, setCellId] = useState('B0005')
+  const [checkpoint, setCheckpoint] = useState<number | null>(null)
   const cell = histories.data?.find((h) => h.battery_id === cellId) ?? histories.data?.[0]
-  const last = cell?.records[cell.records.length - 1]
+  const maxCheckpoint = histories.data ? Math.max(...histories.data.map((h) => h.records[h.records.length - 1].cycle_index)) : 1
 
   return (
     <div className="flex flex-col gap-5">
       <DatasetStrip />
+
+      <Panel
+        title="Four cells, one timeline"
+        description="Each cell fills to its measured capacity at the chosen discharge checkpoint. Press play, drag the slider, or hover the capacity chart below."
+        meta={<SourceTag source="nasa" detail="measured" />}
+      >
+        {histories.status === 'error' ? (
+          <ErrorState error={histories.error} onRetry={histories.refetch} />
+        ) : histories.data ? (
+          <CellTimeline histories={histories.data} checkpoint={checkpoint ?? maxCheckpoint} onCheckpoint={setCheckpoint} selected={cell?.battery_id ?? cellId} onSelect={setCellId} />
+        ) : (
+          <Skeleton className="h-[360px]" />
+        )}
+      </Panel>
 
       <div className="grid gap-5 xl:grid-cols-[1.65fr_1fr]">
         <Panel
@@ -43,47 +56,12 @@ export default function OverviewPage() {
           {histories.status === 'error' ? (
             <ErrorState error={histories.error} onRetry={histories.refetch} />
           ) : histories.data ? (
-            <CapacityChart histories={histories.data} />
+            <CapacityChart histories={histories.data} onHoverCheckpoint={setCheckpoint} />
           ) : (
             <ChartSkeleton className="h-80" />
           )}
         </Panel>
-
-        <Panel
-          title="Cell state"
-          description="Latest measured state of health of the selected NASA cell."
-          meta={<SourceTag source="nasa" />}
-          bodyClassName="flex flex-col"
-        >
-          {histories.data && (
-            <Segmented label="Cell" value={cell?.battery_id ?? cellId} onChange={setCellId} options={histories.data.map((h) => ({ value: h.battery_id, label: h.battery_id }))} />
-          )}
-          <div className="relative mt-3 min-h-[260px] flex-1 overflow-hidden rounded-[10px] bg-[radial-gradient(ellipse_at_50%_40%,#15232a,transparent_70%)]">
-            {last ? (
-              <Suspense fallback={<div className="grid h-full place-items-center"><CellIllustration level={last.soh_pct / 100} className="h-48" /></div>}>
-                <CellStage level={last.soh_pct / 100} />
-              </Suspense>
-            ) : (
-              <Skeleton className="absolute inset-6" />
-            )}
-            {last && (
-              <div className="pointer-events-none absolute left-3 top-3">
-                <p className="font-display text-[34px] font-medium leading-none tracking-[-0.04em] tabular">{fmt.pct(last.soh_pct)}</p>
-                <p className="mt-1 text-[12px] text-fg-muted">SOH at checkpoint {last.cycle_index}</p>
-              </div>
-            )}
-          </div>
-          {cell && last && (
-            <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-white/6 pt-4 text-[12px]">
-              <div><dt className="text-fg-muted">First</dt><dd className="mt-1 font-mono text-[13.5px] tabular">{fmt.ah(cell.records[0].measured_capacity_ah)}</dd></div>
-              <div><dt className="text-fg-muted">Latest</dt><dd className="mt-1 font-mono text-[13.5px] tabular">{fmt.ah(last.measured_capacity_ah)}</dd></div>
-              <div>
-                <dt className="text-fg-muted">Checkpoints</dt>
-                <dd className="mt-1 font-mono text-[13.5px] tabular">{cell.records.length}</dd>
-              </div>
-            </dl>
-          )}
-        </Panel>
+        <InsightsPanel />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
@@ -92,9 +70,8 @@ export default function OverviewPage() {
         <PackThermalPanel />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_1.25fr_0.9fr]">
+      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <ClusterPanel />
-        <InsightsPanel />
         <StatusPanel />
       </div>
     </div>
@@ -211,6 +188,12 @@ function PackThermalPanel() {
       })),
     }
   }, [profiles.data])
+  if (artifactMissing(profiles))
+    return (
+      <Panel title="Local dataset composition" description="Raw telemetry rows by subset. Hover to compare." meta={<SourceTag source="documented" />} className="min-h-[300px]">
+        <SubsetComposition compact />
+      </Panel>
+    )
   return (
     <Panel title="Pack voltage and temperature" description="Median per pack, °C against volts" meta={<SourceTag source="local" />} className="min-h-[300px]" bodyClassName="pt-2 min-h-[230px]">
       {profiles.status === 'error' ? (
@@ -235,6 +218,15 @@ function ClusterPanel() {
   const clusters = useLocalClusters()
   const data = clusters.data
   const total = data?.clusters.reduce((n, c) => n + c.episode_count, 0) ?? 0
+  if (artifactMissing(clusters))
+    return (
+      <Panel title="Operating patterns" description="K-Means clusters and PCA of the 854 local episodes, as recorded in the project report." meta={<SourceTag source="documented" />} actions={<PanelLink to="/app/analytics" />}>
+        <div className="grid gap-6 md:grid-cols-2">
+          <ClusterQuality />
+          <PcaVariance />
+        </div>
+      </Panel>
+    )
   return (
     <Panel title="Operating patterns" description="K-Means clusters of processed episodes" meta={<SourceTag source="local" />} actions={<PanelLink to="/app/analytics" />}>
       {clusters.status === 'error' ? (
@@ -280,7 +272,7 @@ function InsightsPanel() {
   const insights = useMemo(
     () => [
       ...nasaInsights(histories.data ?? []).slice(0, 2),
-      ...localInsights(profiles.data, clusters.data, rules.data?.rules).slice(0, 1),
+      ...(artifactMissing(profiles) ? reportLocalInsights() : localInsights(profiles.data, clusters.data, rules.data?.rules)).slice(0, 1),
       ...(info.data ? modelInsights(info.data).slice(0, 1) : []),
     ],
     [histories.data, info.data, profiles.data, clusters.data, rules.data],

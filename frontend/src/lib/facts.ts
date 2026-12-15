@@ -16,3 +16,28 @@ export const DOCUMENTED = {
   risk: { precision: 0.121, recall: 0.636, f1: 0.203, prAuc: 0.253, positives: 11, examples: 596 },
   unsupervised: { clusters: 3, silhouette: 0.2851, daviesBouldin: 1.2821, pcaCumulative: 0.678, rules: 12 },
 } as const
+
+/**
+ * Local-pack results recorded in reports/secondlifeiq_project_report.tex
+ * (tables "Inventory of the local pack dataset" and "Unsupervised and
+ * descriptive-analysis evidence"). Shown, labelled as report figures, when
+ * the processed local artifacts are not available to the API.
+ */
+export const LOCAL_REPORT = {
+  subsets: [
+    { name: 'regular', packs: 15, rows: 28_358_264 },
+    { name: 'recommissioned', packs: 8, rows: 18_051_060 },
+    { name: 'second_life', packs: 3, rows: 7_119_972 },
+  ],
+  totalRows: 53_529_296,
+  dischargeRows: 7_362_015,
+  episodes: 854,
+  pca: [0.3929, 0.285],
+  clusters: 3,
+  silhouette: 0.2851,
+  daviesBouldin: 1.2821,
+  rulesRetained: 12,
+  ruleItems: ['discharge-row count', 'mean load current', 'mean battery temperature'],
+  exampleRule: { antecedent: 'High discharge-row count', consequent: 'Low mean load current', support: 0.111, confidence: 0.736, lift: 2.089 },
+  profiles: 26,
+} as const
