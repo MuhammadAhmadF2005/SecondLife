@@ -69,6 +69,22 @@ Capacity prediction accepts completed-discharge summary measurements from the NA
 
 No available source has verified reuse-suitability or battery-safety labels. Those outputs are deliberately not inferred from capacity or similarity.
 
+## Read-only data endpoints
+
+The web frontend reads generated artifacts through these GET routes. They never merge the two datasets and return HTTP 503 when an artifact has not been generated.
+
+| Route | Source | Artifact |
+|---|---|---|
+| `/data/summary` | Both, listed separately | Documented audit figures plus artifact availability |
+| `/data/nasa/cells` | NASA PCoE | `artifacts/supervised/nasa_cycles.csv` |
+| `/data/nasa/cells/{battery_id}` | NASA PCoE | `artifacts/supervised/nasa_cycles.csv` |
+| `/data/local/profiles` | Local packs | `battery_profiles.csv`, `cluster_assignments.csv` |
+| `/data/local/clusters` | Local packs | `cluster_profiles.csv`, `cluster_metrics.csv`, `pca_variance.csv` |
+| `/data/local/pca` | Local packs | `pca_coordinates.csv` (optional `?battery_id=`) |
+| `/data/local/rules` | Local packs | `association_rules.csv` |
+
+`scripts/train_nasa_models.py` now also writes `nasa_cycles.csv`, the measured per-checkpoint table it trains on. Set `SECONDLIFEIQ_ARTIFACT_DIR` to read artifacts from a directory other than `artifacts/`.
+
 ## Docker
 
 ```powershell
