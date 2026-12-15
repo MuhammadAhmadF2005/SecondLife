@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 
+from app.data_service import DataService
 from app.prediction_service import PredictionService
 from app.schemas import (
     CapacityForecastRequest,
@@ -23,8 +25,11 @@ app = FastAPI(
         "alongside descriptive historical profile retrieval"
     ),
 )
-service = ArtifactService(Path("artifacts/unsupervised"))
-prediction_service = PredictionService(Path("artifacts/supervised"))
+ARTIFACT_ROOT = Path(os.environ.get("SECONDLIFEIQ_ARTIFACT_DIR", "artifacts"))
+service = ArtifactService(ARTIFACT_ROOT / "unsupervised")
+prediction_service = PredictionService(ARTIFACT_ROOT / "supervised")
+data_service = DataService(ARTIFACT_ROOT / "unsupervised", ARTIFACT_ROOT / "supervised")
+
 
 
 @app.get("/", include_in_schema=False)
@@ -110,3 +115,53 @@ def model_example() -> dict[str, object]:
         return prediction_service.prediction_example()
     except FileNotFoundError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
+
+
+# --- Read-only data endpoints for the web frontend -------------------------
+# These serve existing generated artifacts. They never merge the local-pack and
+# NASA PCoE sources, and they return HTTP 503 when an artifact is missing.
+
+
+def _artifact_or_503(loader):
+    try:
+        return loader()
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+
+@app.get("/data/summary")
+def data_summary() -> dict[str, object]:
+    return data_service.summary()
+
+
+@app.get("/data/nasa/cells")
+def nasa_cells() -> dict[str, object]:
+    return {"cells": _artifact_or_503(data_service.nasa_cells)}
+
+
+@app.get("/data/nasa/cells/{battery_id}")
+def nasa_cell(battery_id: str) -> dict[str, object]:
+    try:
+        return _artifact_or_503(lambda: data_service.nasa_cell(battery_id))
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=f"Unknown NASA cell {battery_id}") from error
+
+
+@app.get("/data/local/profiles")
+def local_profiles() -> dict[str, object]:
+    return _artifact_or_503(data_service.local_profiles)
+
+
+@app.get("/data/local/clusters")
+def local_clusters() -> dict[str, object]:
+    return _artifact_or_503(data_service.local_clusters)
+
+
+@app.get("/data/local/pca")
+def local_pca(battery_id: str | None = Query(default=None)) -> dict[str, object]:
+    return _artifact_or_503(lambda: data_service.local_pca(battery_id))
+
+
+@app.get("/data/local/rules")
+def local_rules() -> dict[str, object]:
+    return _artifact_or_503(data_service.local_rules)
