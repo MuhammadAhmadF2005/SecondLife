@@ -1,16 +1,33 @@
-import { ButtonLink } from '@/components/ui/Button'
-import { Logo } from '@/components/layout/Logo'
+import { useEffect } from 'react'
+import { LandingNav } from './LandingNav'
+import { Hero } from './Hero'
+import { LifeDemo } from './LifeDemo'
+import { DegradationStory } from './DegradationStory'
+import { Capabilities } from './Capabilities'
+import { Methodology } from './Methodology'
+import { Transparency } from './Transparency'
+import { FinalCta } from './FinalCta'
 
-/** Temporary entry page; the full landing page arrives in the next PR. */
 export default function LandingPage() {
+  useEffect(() => {
+    document.title = 'SecondLifeIQ: battery lifecycle intelligence'
+    document.documentElement.style.scrollBehavior = 'smooth'
+    return () => {
+      document.documentElement.style.scrollBehavior = ''
+    }
+  }, [])
   return (
-    <div className="grid min-h-dvh place-items-center bg-ink-950 px-6">
-      <div className="max-w-xl text-center">
-        <Logo className="justify-center" />
-        <h1 className="mt-8 font-display text-4xl font-semibold tracking-[-0.03em]">Understand the life behind every battery.</h1>
-        <p className="mt-4 text-fg-muted">The full landing page is in development.</p>
-        <ButtonLink to="/app" variant="primary" className="mt-8">Explore the Platform</ButtonLink>
-      </div>
+    <div className="bg-ink-950 text-fg">
+      <LandingNav />
+      <main>
+        <Hero />
+        <LifeDemo />
+        <DegradationStory />
+        <Capabilities />
+        <Methodology />
+        <Transparency />
+        <FinalCta />
+      </main>
     </div>
   )
 }
