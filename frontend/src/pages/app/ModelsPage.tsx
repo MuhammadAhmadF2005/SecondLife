@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Panel } from '@/components/ui/Panel'
 import { Badge } from '@/components/ui/Badge'
@@ -160,10 +160,10 @@ function RiskPanel({ risk, source }: { risk: Partial<RiskValidation>; source: 'n
   const fn = positives - tp
   const tn = total - tp - fp - fn
   const cells = [
-    { label: 'Correctly flagged', value: tp, tone: 'text-lime' },
-    { label: 'False alarms', value: fp, tone: 'text-amber' },
-    { label: 'Missed', value: fn, tone: 'text-rose' },
-    { label: 'Correctly not flagged', value: tn, tone: 'text-fg-muted' },
+    { label: 'Correctly flagged', value: tp, color: '#B8F36A' },
+    { label: 'False alarms', value: fp, color: '#F5AD48' },
+    { label: 'Missed', value: fn, color: '#FF6B7A' },
+    { label: 'Correctly not flagged', value: tn, color: '#33414a' },
   ]
   return (
     <Panel
@@ -171,7 +171,7 @@ function RiskPanel({ risk, source }: { risk: Partial<RiskValidation>; source: 'n
       description={risk.label ?? 'Measured capacity decreases by more than 5% within five checkpoints.'}
       meta={<><Badge tone="amber">Experimental</Badge><SourceTag source={source} /></>}
     >
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[0.9fr_1.5fr_0.9fr]">
         <dl className="grid grid-cols-2 gap-4">
           {[
             ['Precision', risk.precision],
@@ -185,18 +185,7 @@ function RiskPanel({ risk, source }: { risk: Partial<RiskValidation>; source: 'n
             </div>
           ))}
         </dl>
-        <div>
-          <p className="text-[12px] text-fg-muted">Held-out outcomes implied by these scores</p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {cells.map((c) => (
-              <div key={c.label} className="rounded-[9px] border border-white/6 bg-ink-900/70 p-3">
-                <p className={`font-mono text-[20px] tabular ${c.tone}`}>{c.value}</p>
-                <p className="mt-0.5 text-[11.5px] text-fg-muted">{c.label}</p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-2 text-[11px] leading-4 text-fg-faint">Derived from the reported precision, recall and label counts; rounded.</p>
-        </div>
+        <OutcomeDots cells={cells} />
         <div className="rounded-[12px] border border-amber/25 bg-amber-dim/40 p-4">
           <p className="text-[13.5px] font-medium text-amber">Not for operational decisions</p>
           <p className="mt-2 text-[13px] leading-5 text-fg-muted">
@@ -223,5 +212,44 @@ function TrainingDomain({ ranges }: { ranges: TrainingManifest['capacity_feature
         })}
       </div>
     </Panel>
+  )
+}
+
+/** Every held-out example as one dot, grouped by outcome. Hover a group to isolate it. */
+function OutcomeDots({ cells }: { cells: { label: string; value: number; color: string }[] }) {
+  const [active, setActive] = useState<string | null>(null)
+  const dots = cells.flatMap((c) => Array.from({ length: Math.max(0, c.value) }, () => c))
+  return (
+    <div>
+      <p className="text-[12px] text-fg-muted">{dots.length} held-out examples, one dot each</p>
+      <div className="mt-2 flex flex-wrap gap-[3px]" role="img" aria-label="Held-out classifier outcomes" onMouseLeave={() => setActive(null)}>
+        {dots.map((c, i) => (
+          <span
+            key={i}
+            onMouseEnter={() => setActive(c.label)}
+            className="size-[7px] rounded-full transition-all duration-200"
+            style={{ background: c.color, opacity: active && active !== c.label ? 0.12 : 1, transform: active === c.label ? 'scale(1.35)' : undefined }}
+          />
+        ))}
+      </div>
+      <ul className="mt-3 grid grid-cols-2 gap-1">
+        {cells.map((c) => (
+          <li key={c.label}>
+            <button
+              type="button"
+              onMouseEnter={() => setActive(c.label)}
+              onMouseLeave={() => setActive(null)}
+              onFocus={() => setActive(c.label)}
+              onBlur={() => setActive(null)}
+              className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-[12px] transition-colors ${active === c.label ? 'bg-white/[0.05]' : ''}`}
+            >
+              <span className="inline-flex items-center gap-2 text-fg-muted"><span className="size-2 rounded-full" style={{ background: c.color }} />{c.label}</span>
+              <span className="font-mono tabular">{c.value}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[11px] leading-4 text-fg-faint">Counts derived from the reported precision, recall and label counts; rounded.</p>
+    </div>
   )
 }

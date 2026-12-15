@@ -7,6 +7,7 @@ import type { LocalClustersResponse, LocalProfilesResponse, ModelInfoResponse, N
 import type { Source } from '@/components/ui/SourceTag'
 import { fmt, PROFILE_FEATURE_META, SUBSET_LABEL } from './format'
 import { mean, pearson, slope, std } from './stats'
+import { LOCAL_REPORT } from './facts'
 
 export type InsightKind = 'pattern' | 'cluster' | 'anomaly' | 'model' | 'degradation'
 
@@ -261,4 +262,52 @@ export function localInsights(profiles: LocalProfilesResponse | undefined, clust
     })
   }
   return out
+}
+
+/**
+ * Local-pack findings taken from the results recorded in the project report.
+ * Used when the processed local artifacts are not available to the API.
+ */
+export function reportLocalInsights(): Insight[] {
+  const r = LOCAL_REPORT
+  const rule = r.exampleRule
+  return [
+    {
+      id: 'report-rule',
+      kind: 'pattern',
+      title: `${rule.antecedent} tends to come with ${rule.consequent.toLowerCase()}`,
+      body: `In the local episodes, this pair appears together ${rule.lift.toFixed(2)}× as often as chance would predict (support ${rule.support}, confidence ${rule.confidence}).`,
+      source: 'documented',
+      method: `Association-rule mining over discretised ${r.ruleItems.join(', ')}; ${r.rulesRetained} rules retained.`,
+      evidence: { type: 'table', columns: ['Measure', 'Value', 'Meaning'], rows: [
+        ['Support', rule.support, 'Share of episodes with both'],
+        ['Confidence', rule.confidence, 'Share of high-row episodes that also have low current'],
+        ['Lift', rule.lift, 'Ratio to the base rate of low current'],
+      ] },
+      link: { to: '/app/analytics', label: 'See the rule explained' },
+      caution: 'Co-occurrence only. It does not show that one causes the other.',
+    },
+    {
+      id: 'report-clusters',
+      kind: 'cluster',
+      title: 'Operating patterns overlap rather than split cleanly',
+      body: `K-Means with ${r.clusters} clusters reached a silhouette of ${r.silhouette}, which is weak structure. Clusters describe tendencies in how packs were operated, not distinct kinds of pack.`,
+      source: 'documented',
+      method: 'K-Means on standardised, median-imputed episode features; silhouette and Davies–Bouldin scores.',
+      evidence: { type: 'table', columns: ['Metric', 'Value'], rows: [
+        ['Clusters', r.clusters], ['Silhouette', r.silhouette], ['Davies–Bouldin', r.daviesBouldin], ['Episodes', r.episodes],
+      ] },
+      link: { to: '/app/analytics', label: 'Open analytics' },
+    },
+    {
+      id: 'report-discharge-share',
+      kind: 'pattern',
+      title: 'Only about one row in seven carries load-board measurements',
+      body: `${fmt.int(r.dischargeRows)} of ${fmt.int(r.totalRows)} raw rows (${fmt.pct((r.dischargeRows / r.totalRows) * 100, 2)}) are discharge rows with load voltage, current and component temperatures. The rest are charge or rest periods, where those fields are missing by design.`,
+      source: 'documented',
+      method: 'Row counts from the dataset audit.',
+      evidence: { type: 'table', columns: ['Subset', 'Packs', 'Raw rows'], rows: r.subsets.map((s) => [SUBSET_LABEL[s.name], s.packs, fmt.int(s.rows)]) },
+      link: { to: '/app/datasets', label: 'Open datasets' },
+    },
+  ]
 }

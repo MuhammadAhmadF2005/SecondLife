@@ -10,12 +10,17 @@ import { useLocalClusters, useLocalPca, useLocalProfiles, useLocalRules } from '
 import type { ProfileFeature } from '@/lib/api/types'
 import { fmt, PROFILE_FEATURE_META, SUBSET_LABEL } from '@/lib/format'
 import { mean, std } from '@/lib/stats'
+import { artifactMissing, ClusterQuality, LocalDataNote, PcaVariance, RuleExplainer, SubsetComposition } from '@/components/local/LocalReport'
+import { LOCAL_REPORT } from '@/lib/facts'
 
 const FEATURES = Object.keys(PROFILE_FEATURE_META) as ProfileFeature[]
 type ColorBy = 'cluster' | 'subset'
 const SUBSET_COLORS: Record<string, string> = { regular: '#00D5E8', recommissioned: '#9C8CFF', second_life: '#B8F36A' }
 
 export default function AnalyticsPage() {
+  const profiles = useLocalProfiles()
+  const clusters = useLocalClusters()
+  if (artifactMissing(profiles) && artifactMissing(clusters)) return <AnalyticsFromReport />
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
@@ -253,5 +258,32 @@ function RulesPanel() {
         )}
       </div>
     </Panel>
+  )
+}
+
+/** Analytics built from the report's recorded results when local artifacts are absent. */
+function AnalyticsFromReport() {
+  return (
+    <div className="flex flex-col gap-5">
+      <LocalDataNote>Showing the local-pack analysis recorded in the project report.</LocalDataNote>
+      <div className="grid gap-5 xl:grid-cols-3">
+        <Panel title="Dataset composition" description="Hover a subset to see its share of the raw telemetry." meta={<SourceTag source="documented" />}>
+          <SubsetComposition compact />
+        </Panel>
+        <Panel title="Principal components" description={`PCA on ${LOCAL_REPORT.episodes} standardised episode records.`} meta={<SourceTag source="documented" />}>
+          <PcaVariance />
+        </Panel>
+        <Panel title="Cluster quality" description="K-Means on the same standardised features." meta={<SourceTag source="documented" />}>
+          <ClusterQuality />
+        </Panel>
+      </div>
+      <Panel
+        title="Association rule"
+        description={`One of ${LOCAL_REPORT.rulesRetained} retained rules over discretised ${LOCAL_REPORT.ruleItems.join(', ')}. Hover the squares or the legend.`}
+        meta={<SourceTag source="documented" />}
+      >
+        <RuleExplainer />
+      </Panel>
+    </div>
   )
 }

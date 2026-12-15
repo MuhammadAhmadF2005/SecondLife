@@ -24,10 +24,16 @@ interface Props {
   forecast?: ForecastResponse
   eol: number
   windowStart: number
+  /** Checkpoint under the pointer. */
+  onHoverCheckpoint?: (checkpoint: number | null) => void
+  /** Checkpoint clicked in the plot area. */
+  onPickCheckpoint?: (checkpoint: number) => void
 }
 
 /** Measured capacity with an experimental forecast from a chosen origin checkpoint. */
-export function ForecastChart({ records, origin, forecast, eol, windowStart }: Props) {
+export function ForecastChart({ records, origin, forecast, eol, windowStart, onHoverCheckpoint, onPickCheckpoint }: Props) {
+  const handlers = useRef({ onHoverCheckpoint, onPickCheckpoint })
+  handlers.current = { onHoverCheckpoint, onPickCheckpoint }
   const [hidden, setHidden] = useState<Set<SeriesKey>>(new Set())
   const chart = useRef<ECInstance | null>(null)
   const originCycle = records[origin]?.cycle_index ?? 0
@@ -94,7 +100,19 @@ export function ForecastChart({ records, origin, forecast, eol, windowStart }: P
         </Button>
       </div>
       <div className="mt-2 min-h-0 flex-1">
-        <Chart option={option} onReady={(c) => (chart.current = c)} ariaLabel="Measured capacity and experimental forecast" />
+        <Chart option={option} onReady={(c) => {
+            chart.current = c
+            c.on('updateAxisPointer', (e: unknown) => {
+              const value = (e as { axesInfo?: { value: number }[] }).axesInfo?.[0]?.value
+              if (value != null) handlers.current.onHoverCheckpoint?.(Math.round(value))
+            })
+            c.getZr().on('globalout', () => handlers.current.onHoverCheckpoint?.(null))
+            c.getZr().on('click', (e: { offsetX: number; offsetY: number }) => {
+              if (!c.containPixel({ gridIndex: 0 }, [e.offsetX, e.offsetY])) return
+              const [x] = c.convertFromPixel({ gridIndex: 0 }, [e.offsetX, e.offsetY]) as number[]
+              handlers.current.onPickCheckpoint?.(Math.round(x))
+            })
+          }} ariaLabel="Measured capacity and experimental forecast" />
       </div>
     </div>
   )

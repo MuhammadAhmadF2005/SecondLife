@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AlertTriangle } from 'lucide-react'
 import { Panel } from '@/components/ui/Panel'
@@ -12,12 +12,15 @@ import { useNasaHistories, cellColor } from '@/lib/hooks/useNasaHistories'
 import { useModelInfo } from '@/lib/hooks/useData'
 import { api } from '@/lib/api/endpoints'
 import { ApiError } from '@/lib/api/client'
-import type { ForecastResponse, RiskResponse } from '@/lib/api/types'
+import type { ForecastResponse, NasaCheckpoint, RiskResponse } from '@/lib/api/types'
+import { CellIllustration } from '@/components/three/CellIllustration'
 import { chartColors } from '@/components/charts/theme'
 import { fmt } from '@/lib/format'
 import { mean } from '@/lib/stats'
 import { ForecastChart } from './degradation/ForecastChart'
 import { EstimateForm } from './degradation/EstimateForm'
+
+const CellStage = lazy(() => import('@/components/three/CellStage'))
 
 type Range = 'all' | '100' | '50'
 const HORIZONS = [5, 10, 20] as const
@@ -35,6 +38,7 @@ export default function DegradationPage() {
   const [origin, setOrigin] = useState<number | null>(null)
   const originIndex = origin ?? Math.max(5, Math.floor(records.length * 0.7))
 
+  const [hoverCycle, setHoverCycle] = useState<number | null>(null)
   useEffect(() => setOrigin(null), [cellId])
 
   // Debounced forecast and risk requests as the origin moves.
@@ -97,10 +101,21 @@ export default function DegradationPage() {
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
-        <Panel title="Capacity versus checkpoint" description="Solid cyan is measured. Dashed lime is the experimental forecast from the origin. Faded cyan shows what was measured afterwards." className="min-h-[520px]">
+        <Panel title="Capacity versus checkpoint" description="Solid cyan is measured. Dashed lime is the experimental forecast from the origin. Faded cyan shows what was measured afterwards. Click the chart to move the origin." className="min-h-[520px]">
           {cell ? (
             <div className="flex h-[440px] flex-col">
-              <ForecastChart records={records} origin={originIndex} forecast={forecast.data} eol={eol} windowStart={windowStart} />
+              <ForecastChart
+                records={records}
+                origin={originIndex}
+                forecast={forecast.data}
+                eol={eol}
+                windowStart={windowStart}
+                onHoverCheckpoint={setHoverCycle}
+                onPickCheckpoint={(cycle) => {
+                  const i = records.findIndex((r) => r.cycle_index >= cycle)
+                  if (i >= 0) setOrigin(Math.min(records.length - 1, Math.max(5, i)))
+                }}
+              />
             </div>
           ) : (
             <ChartSkeleton className="h-[440px]" />
@@ -108,6 +123,7 @@ export default function DegradationPage() {
         </Panel>
 
         <div className="flex flex-col gap-5">
+          <CellAtCheckpoint records={records} hoverCycle={hoverCycle} originIndex={originIndex} forecast={forecast.data} rated={cell?.rated_capacity_ah ?? 2} eol={eol} />
           <Panel title="Forecast setup">
             {originRecord ? (
               <div className="flex flex-col gap-4">
@@ -226,5 +242,43 @@ export default function DegradationPage() {
 
       <EstimateForm />
     </div>
+  )
+}
+
+/** A 3D cell filled to the measured capacity at the hovered checkpoint, or at the forecast origin. */
+function CellAtCheckpoint({ records, hoverCycle, originIndex, forecast, rated, eol }: { records: NasaCheckpoint[]; hoverCycle: number | null; originIndex: number; forecast?: ForecastResponse; rated: number; eol: number }) {
+  const origin = records[originIndex]
+  const hovered = hoverCycle != null ? records.find((r) => r.cycle_index === hoverCycle) : undefined
+  const record = hovered ?? origin
+  if (!record) return <Skeleton className="h-[300px]" />
+  const step = record.cycle_index - origin.cycle_index
+  const forecastValue = forecast && step >= 1 ? forecast.forecast_capacity_ah[step - 1] : undefined
+  const level = record.measured_capacity_ah / rated
+  return (
+    <Panel
+      title={hovered ? `Checkpoint ${record.cycle_index}` : `At the origin, checkpoint ${record.cycle_index}`}
+      description={hovered ? 'Following your pointer on the chart.' : 'Hover the chart to follow a checkpoint.'}
+      meta={<SourceTag source="nasa" detail="measured" />}
+      bodyClassName="pt-2"
+    >
+      <div className="relative h-[200px] overflow-hidden rounded-[10px] bg-[radial-gradient(ellipse_at_50%_40%,#15232a,transparent_70%)]">
+        <Suspense fallback={<div className="grid h-full place-items-center"><CellIllustration level={level} className="h-40" /></div>}>
+          <CellStage level={level} autoRotate={false} />
+        </Suspense>
+        <div className="pointer-events-none absolute left-3 top-3">
+          <p className="font-display text-[28px] font-medium leading-none tracking-[-0.04em] tabular">{fmt.ah(record.measured_capacity_ah)}</p>
+          <p className="mt-1 text-[11.5px] text-fg-muted">{step > 0 ? 'measured after the origin' : 'measured'}</p>
+        </div>
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-3 text-[12px]">
+        <div><dt className="text-fg-muted">SOH</dt><dd className="mt-0.5 font-mono text-[13.5px] tabular">{fmt.pct(record.soh_pct)}</dd></div>
+        <div>
+          <dt className="text-fg-muted">{forecastValue != null ? 'Forecast here' : 'Lab EOL margin'}</dt>
+          <dd className="mt-0.5 font-mono text-[13.5px] tabular">
+            {forecastValue != null ? <span className="text-lime">{fmt.ah(forecastValue)}</span> : `${record.measured_capacity_ah - eol >= 0 ? '+' : ''}${fmt.ah(record.measured_capacity_ah - eol)}`}
+          </dd>
+        </div>
+      </dl>
+    </Panel>
   )
 }

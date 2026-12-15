@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowUpRight, ChevronDown, Info } from 'lucide-react'
+import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import { Segmented } from '@/components/ui/Controls'
 import { SourceTag } from '@/components/ui/SourceTag'
 import { Badge } from '@/components/ui/Badge'
@@ -10,7 +10,8 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { MiniSeries } from '@/components/ui/MiniSeries'
 import { useNasaHistories } from '@/lib/hooks/useNasaHistories'
 import { useLocalClusters, useLocalProfiles, useLocalRules, useModelInfo } from '@/lib/hooks/useData'
-import { localInsights, modelInsights, nasaInsights, type Insight, type InsightKind } from '@/lib/insights'
+import { localInsights, modelInsights, nasaInsights, reportLocalInsights, type Insight, type InsightKind } from '@/lib/insights'
+import { artifactMissing, LocalDataNote } from '@/components/local/LocalReport'
 import { chartColors } from '@/components/charts/theme'
 import { cn } from '@/lib/cn'
 
@@ -30,7 +31,7 @@ export default function InsightsPage() {
   const insights = useMemo(
     () => [
       ...nasaInsights(histories.data ?? []),
-      ...localInsights(profiles.data, clusters.data, rules.data?.rules),
+      ...(artifactMissing(profiles) ? reportLocalInsights() : localInsights(profiles.data, clusters.data, rules.data?.rules)),
       ...(info.data ? modelInsights(info.data) : []),
     ],
     [histories.data, info.data, profiles.data, clusters.data, rules.data],
@@ -40,7 +41,7 @@ export default function InsightsPage() {
   }, [hash, insights.length])
 
   const loading = [histories, info].some((q) => q.status === 'loading')
-  const localMissing = profiles.status === 'error' || clusters.status === 'error' || rules.status === 'error'
+  const localMissing = artifactMissing(profiles)
   const shown = insights.filter((i) => filter === 'all' || i.kind === filter)
   const kinds = [...new Set(insights.map((i) => i.kind))]
 
@@ -52,12 +53,7 @@ export default function InsightsPage() {
         </p>
         <Segmented<Filter> label="Filter insights" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, ...kinds.map((k) => ({ value: k, label: KIND_LABEL[k] }))]} />
       </div>
-      {localMissing && (
-        <div className="flex items-center gap-2 rounded-[10px] border border-white/8 bg-ink-900/60 px-3 py-2 text-[12.5px] text-fg-muted">
-          <Info className="size-4 text-amber" aria-hidden /> Local-pack insights are hidden because the unsupervised artifacts have not been generated.
-          <Link to="/app/pipeline" className="text-cyan hover:underline">How to generate them</Link>
-        </div>
-      )}
+      {localMissing && <LocalDataNote>Local-pack insights below come from the project report.</LocalDataNote>}
       {loading && !insights.length ? (
         <div className="flex flex-col gap-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}</div>
       ) : shown.length ? (
