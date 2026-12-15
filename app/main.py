@@ -15,7 +15,6 @@ from app.schemas import (
 )
 from app.services import ArtifactService
 
-
 app = FastAPI(
     title="SecondLifeIQ",
     version="0.1.0",
@@ -73,6 +72,8 @@ def predict_capacity(payload: CapacityPredictionRequest) -> dict[str, object]:
         return prediction_service.predict_capacity(payload.model_dump())
     except FileNotFoundError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @app.post("/battery/forecast")
@@ -101,3 +102,11 @@ def classify_risk(payload: CapacityHistoryRequest) -> dict[str, object]:
 @app.get("/model/info")
 def model_info() -> dict[str, object]:
     return prediction_service.prediction_info()
+
+
+@app.get("/model/example")
+def model_example() -> dict[str, object]:
+    try:
+        return prediction_service.prediction_example()
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error

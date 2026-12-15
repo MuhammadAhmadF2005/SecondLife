@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+logger = logging.getLogger(__name__)
 
 SOURCE_REVISION = "c9307e1986513e9bf0e26fd593aaf77ec255918e"
 SOURCE_BASE_URL = (
@@ -30,7 +31,7 @@ def download_nasa_pcoe(data_dir: Path) -> None:
             content_hash = hashlib.sha256(target.read_bytes()).hexdigest()
             if content_hash != expected_hash:
                 raise ValueError(f"{target} exists but does not match the pinned source file")
-            logging.info("Already verified %s", target)
+            logger.info("Already verified %s", target)
             continue
 
         request = Request(
@@ -43,7 +44,7 @@ def download_nasa_pcoe(data_dir: Path) -> None:
         if content_hash != expected_hash:
             raise ValueError(f"Checksum verification failed for downloaded {filename}")
         target.write_bytes(content)
-        logging.info("Downloaded and verified %s", target)
+        logger.info("Downloaded and verified %s", target)
 
 
 def main() -> None:

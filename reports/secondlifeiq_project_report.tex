@@ -1,0 +1,895 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,longtable,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage{url}
+
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!55!black,
+    citecolor=blue!55!black,
+    urlcolor=blue!55!black,
+    pdftitle={SecondLifeIQ Project Report},
+    pdfauthor={CS351 Project Team}
+}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlist{nosep,leftmargin=*}
+\renewcommand{\arraystretch}{1.15}
+\hypersetup{pageanchor=false}
+
+\definecolor{navy}{HTML}{18324B}
+\definecolor{bluebox}{HTML}{E8F1F8}
+\definecolor{greenbox}{HTML}{EAF4EC}
+\definecolor{amberbox}{HTML}{FFF3D9}
+\definecolor{graybox}{HTML}{F1F3F5}
+\definecolor{redbox}{HTML}{F9E8E7}
+
+\tikzset{
+    process/.style={
+        draw=navy, rounded corners=2pt, thick, fill=bluebox,
+        align=center, text width=3.0cm, minimum height=0.9cm,
+        inner sep=4pt
+    },
+    data/.style={
+        draw=navy, rounded corners=2pt, thick, fill=graybox,
+        align=center, text width=2.7cm, minimum height=0.8cm,
+        inner sep=4pt
+    },
+    model/.style={
+        draw=navy, rounded corners=2pt, thick, fill=greenbox,
+        align=center, text width=3.0cm, minimum height=0.9cm,
+        inner sep=4pt
+    },
+    warning/.style={
+        draw=navy, rounded corners=2pt, thick, fill=amberbox,
+        align=center, text width=3.0cm, minimum height=0.8cm,
+        inner sep=4pt
+    },
+    excluded/.style={
+        draw=navy, rounded corners=2pt, thick, fill=redbox,
+        align=center, text width=3.0cm, minimum height=0.8cm,
+        inner sep=4pt
+    },
+    arrow/.style={-{Stealth[length=2.2mm]}, thick, draw=navy},
+    flowarrow/.style={-{Stealth[length=2mm]}, thick, draw=navy}
+}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{20mm}
+{\Large CS351 Artificial Intelligence Semester Project\par}
+\vspace{18mm}
+{\huge\bfseries SecondLifeIQ\par}
+\vspace{4mm}
+{\LARGE Battery Lifecycle Intelligence and Experimental Decision Support\par}
+\vspace{15mm}
+{\large Academic Project Report\par}
+\vfill
+\begin{tabular}{rl}
+Project domain: & Earth and Environmental Intelligence\\
+System type: & Data engineering, machine learning, and MLOps prototype\\
+Report date: & 15 December 2026\\
+Implementation target: & Python 3.11; FastAPI; scikit-learn; Docker\\
+\end{tabular}
+\vfill
+\begin{minipage}{0.86\textwidth}
+\centering
+\small
+This report describes the implemented prototype and its measured evidence.
+Experimental capacity and degradation outputs are research estimates only.
+The system does not determine battery safety or second-life suitability.
+\end{minipage}
+\vspace*{12mm}
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\begin{abstract}
+SecondLifeIQ is a battery-lifecycle research prototype that combines high-frequency
+pack telemetry, cell-level laboratory aging data, classical machine learning,
+historical profile retrieval, and a FastAPI service. A data audit found that the
+project's original 26-pack dataset contains no measured capacity, state-of-health
+(SOH), remaining-useful-life (RUL), or future-capacity-loss labels. That source is
+therefore restricted to cycle summaries and descriptive analysis. Supervised
+capacity and degradation experiments instead use a separately ingested NASA Ames
+Prognostics Center of Excellence (PCoE) battery dataset containing four cells and
+636 measured discharge-capacity observations. Source datasets are not merged.
+
+On leave-one-battery-out evaluation, linear regression achieved a capacity mean
+absolute error (MAE) of 0.0086 Ah, root mean squared error (RMSE) of 0.0103 Ah,
+and coefficient of determination \(R^2=0.9973\), outperforming both a training-fold
+mean baseline and a random forest in this dataset. A chronological five-checkpoint
+forecast comparison favored persistence over a linear trend (MAE 0.0232 Ah versus
+0.0275 Ah). The experimental future-loss classifier had 11 positive labels among
+596 examples and low precision (0.121), so it is not suitable for operational
+decisions. Descriptive K-Means clustering, two-component PCA, association-rule
+mining, and cosine-similarity profile retrieval are also implemented for the local
+pack data. The report documents the actual FastAPI, Docker, GitHub Actions, and
+Prefect scope, including MLOps components that remain incomplete.
+\end{abstract}
+
+\textbf{Keywords:} lithium-ion batteries; capacity estimation; state of health;
+forecasting; grouped validation; FastAPI; Prefect; reproducibility; data provenance
+
+\section{Introduction and Problem Statement}
+
+Lithium-ion batteries change over repeated use. Capacity degradation, thermal
+behavior, and electrical measurements can be studied to understand lifecycle
+patterns and to support further engineering investigation. The original project
+goal was to provide one reproducible platform for battery data preparation,
+multiple machine-learning tasks, API inference, and containerized execution.
+
+\subsection{Problem statement}
+
+The project asks how measured battery information can be transformed into
+reproducible experimental estimates and descriptive lifecycle views without
+inventing targets or overstating their meaning. Specifically, the implemented
+system aims to:
+\begin{enumerate}
+    \item summarize local pack telemetry without assigning unobserved capacity
+    or safety labels;
+    \item estimate capacity and SOH from measured NASA PCoE discharge records;
+    \item compare simple capacity-forecasting baselines and construct a
+    clearly-labeled experimental future-capacity-loss classifier;
+    \item explore operating-profile structure with clustering, PCA, association
+    rules, and historical similarity; and
+    \item expose these functions through a service with repeatable tests and
+    container support.
+\end{enumerate}
+
+The system is not a battery-management controller, certification process, or
+second-life qualification tool. In particular, similarity is not suitability,
+and a laboratory end-of-life (EOL) capacity threshold is not a safety threshold.
+
+\subsection{Research questions}
+
+\begin{itemize}
+    \item How well do basic regression models estimate NASA measured discharge
+    capacity when each cell is held out in turn?
+    \item Does a linear trend improve on persistence for short-horizon,
+    within-cell capacity forecasting?
+    \item What descriptive structure can be extracted from the separate local
+    pack dataset, and what conclusions remain unsupported?
+    \item How are the current analysis outputs served and validated in a
+    reproducible software workflow?
+\end{itemize}
+
+\section{Data Sources, Provenance, and Scope}
+
+\subsection{Local pack telemetry}
+
+The local accelerated-life dataset consists of 26 pack CSV files and
+53,529,296 raw rows. Its three documented subsets are regular, recommissioned,
+and second-life packs. The common schema includes timestamps, relative lifecycle
+time, charge/rest/discharge mode, charger voltage, battery temperature, and
+discharge-only load-board voltage, current, and component temperatures. Raw
+records do not include measured diagnostic capacity, SOH, RUL, future degradation
+outcomes, or application suitability labels \cite{local-audit}.
+
+\begin{table}[htbp]
+\centering
+\caption{Inventory of the local pack dataset.}
+\label{tab:local-inventory}
+\begin{tabular}{lrr}
+\toprule
+Subset & Pack files & Raw rows\\
+\midrule
+Regular & 15 & 28,358,264\\
+Recommissioned & 8 & 18,051,060\\
+Second-life & 3 & 7,119,972\\
+\midrule
+\textbf{Total} & \textbf{26} & \textbf{53,529,296}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The audited raw data contains 7,362,015 rows with discharge/load-board
+measurements, approximately 13.75\% of all rows. Missing load-board values on
+charge and rest observations are structurally expected; the preprocessing path
+preserves these missing values rather than replacing them with zero. The local
+dataset supports descriptive operating-profile analysis, but not supervised
+capacity or safety outcomes.
+
+\subsection{NASA PCoE measured-capacity data}
+
+The supervised adapter reads four NASA PCoE MATLAB files, extracts discharge
+cycles only, and retains each source cell identifier. The source record describes
+run-to-failure experiments with a 2 Ah rated capacity and an experiment-specific
+30\% fade cutoff at 1.4 Ah \cite{nasa-record}. The currently cited NASA catalog
+page has no downloadable resource attached. The four raw files were therefore
+retrieved from a pinned public mirror revision; checksums verify the downloaded
+mirror files but do not independently establish equivalence to a canonical NASA
+archive \cite{nasa-mirror,nasa-audit}.
+
+\begin{table}[htbp]
+\centering
+\caption{NASA PCoE discharge observations used by the supervised experiments.}
+\label{tab:nasa-cells}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Cell & Records & Capacity range (Ah) & Final capacity (Ah) & Below 1.4 Ah\\
+\midrule
+B0005 & 168 & 1.2875--1.8565 & 1.3251 & Yes\\
+B0006 & 168 & 1.1538--2.0353 & 1.1857 & Yes\\
+B0007 & 168 & 1.4005--1.8911 & 1.4325 & No\\
+B0018 & 132 & 1.3411--1.8550 & 1.3411 & Yes\\
+\midrule
+\textbf{Total} & \textbf{636} & & &\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cell B0007 did not cross the experiment's 1.4 Ah cutoff in its recorded
+observations and is right-censored for cutoff-based RUL assessment. Discharge
+cutoff conditions are not identical across cells. This small, single-laboratory
+dataset cannot establish performance on other chemistries, cell models, or
+operating protocols.
+
+\subsection{Source separation}
+
+The local pack CSVs and NASA cell records use different measurement protocols
+and target availability. They are processed through independent paths, and no
+cross-source row-level merge or label transfer is performed. No separate OSF
+dataset was available for this implementation. The NASA EOL definition and
+measured capacity values are never transferred to the local packs.
+
+\section{Methodology}
+
+\subsection{End-to-end methodology}
+
+Figure~\ref{fig:methodology} summarizes the analytical workflow. The two sources
+remain separate through ingestion, feature creation, model fitting, and artifact
+storage; they meet only at the application layer, where separately-defined
+functions are served.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+    \node[data,text width=4.5cm] (local) at (0,0)
+        {Local pack CSVs\\26 packs; 53.5M rows};
+    \node[data,text width=4.5cm] (nasa) at (7,0)
+        {NASA PCoE MATLAB\\4 cells; 636 discharges};
+
+    \node[process,text width=4.5cm] (localprep) at (0,-1.8)
+        {Audit, clean, and segment\\per-pack cycle features};
+    \node[process,text width=4.5cm] (nasaprep) at (7,-1.8)
+        {NASA MATLAB adapter\\measured discharge\\summaries};
+
+    \node[model,text width=4.5cm] (localmodels) at (0,-3.8)
+        {K-Means, PCA, and rules\\historical profile retrieval};
+    \node[model,text width=4.5cm] (nasamodels) at (7,-3.8)
+        {Grouped capacity and risk\\persistence forecast\\baseline};
+
+    \node[data,text width=4.5cm] (localartifacts) at (0,-5.5)
+        {Descriptive artifacts\\854 episodes; 26 profiles};
+    \node[data,text width=4.5cm] (nasaartifacts) at (7,-5.5)
+        {Supervised artifacts\\capacity and risk models};
+
+    \node[process,text width=7.8cm] (api) at (3.5,-7.2)
+        {FastAPI dashboard and API\\serves separate artifact sets};
+    \node[warning,text width=8.5cm] (scope) at (3.5,-9.1)
+        {Sources and labels remain separate.\\
+        No safety or reuse-suitability assessment.};
+
+    \draw[arrow] (local) -- (localprep);
+    \draw[arrow] (localprep) -- (localmodels);
+    \draw[arrow] (localmodels) -- (localartifacts);
+    \draw[arrow] (nasa) -- (nasaprep);
+    \draw[arrow] (nasaprep) -- (nasamodels);
+    \draw[arrow] (nasamodels) -- (nasaartifacts);
+    \draw[arrow] (localartifacts.south) -- (api.north west);
+    \draw[arrow] (nasaartifacts.south) -- (api.north east);
+    \draw[arrow] (api) -- (scope);
+\end{tikzpicture}%
+}
+\caption{Complete methodology flow with independent local-pack and NASA PCoE data paths.}
+\label{fig:methodology}
+\end{figure}
+
+\subsection{Local telemetry preparation}
+
+The local pipeline validates the ten documented raw fields, parses the observed
+timestamp formats, normalizes operating mode to \(-1,0,1\), removes exact
+duplicate rows, and sorts by battery identifier and relative time. Candidate
+episodes are keyed by normalized \texttt{start\_time} within each battery.
+Discharge summaries use only rows with mode \(-1\). Missing load fields remain
+missing. Lag and rolling features are generated within each battery, never
+across pack boundaries.
+
+The resulting table contains 854 candidate cycle/episode rows across 26
+batteries and 53 columns, including identifiers and engineered features. Twelve
+numeric operating features are selected for the descriptive K-Means/PCA analysis.
+These outputs characterize observed operating patterns; they are not degradation
+labels or causal explanations.
+
+\subsection{NASA feature construction and targets}
+
+For each measured discharge, the adapter summarizes duration, ambient
+temperature, voltage, absolute current, and measured temperature. The response
+variable is NASA's measured discharge \texttt{Capacity} in Ah; capacity is not
+reconstructed by integrating current. SOH is defined only for the NASA reference
+as
+\[
+\mathrm{SOH}_{\%} =
+100\,\frac{\mathrm{measured\ capacity\ (Ah)}}{2.0\ \mathrm{Ah}}.
+\]
+
+The regression model uses eleven completed-discharge features: cycle index,
+ambient temperature, duration, four voltage summaries, mean current, and three
+temperature summaries. The risk target for checkpoint \(t\) is
+\[
+y_t =
+\mathbb{1}\left[
+\frac{C_t-C_{t+5}}{C_t} > 0.05
+\right],
+\]
+where \(C_t\) is the measured capacity at the current checkpoint. Features are
+computed only from the current and earlier capacity history. RUL is not a
+trained survival model: it is a linear projection from a recent capacity slope
+to the NASA 1.4 Ah experimental cutoff. If the recent trend is non-declining,
+the implementation reports that RUL is not projectable from that trend.
+
+\subsection{Validation design}
+
+Capacity and risk validation use GroupKFold by cell, holding out each of the
+four NASA cells in turn. This reduces same-cell leakage and asks whether the
+features transfer among these four experiments. It does not substitute for
+external validation on independent cell populations. The forecast comparison
+uses the final chronological 20\% of each cell's sequence as the evaluation tail;
+at each forecast origin, only current and earlier capacity values are supplied.
+
+\section{Machine-Learning Experiments and Comparison}
+
+\subsection{Capacity and SOH regression}
+
+Three regression candidates were evaluated with identical grouped folds:
+a training-fold mean baseline, linear regression, and a random forest with 300
+trees, minimum leaf size four, and fixed random seed 42. The imputation strategy
+is fitted inside each pipeline. The selected model is linear regression because
+it had the lowest aggregated held-out MAE.
+
+\begin{table}[htbp]
+\centering
+\caption{Leave-one-cell-out capacity regression results. Lower MAE and RMSE are better; higher \(R^2\) is better.}
+\label{tab:capacity-results}
+\begin{tabular}{lrrr}
+\toprule
+Model & MAE (Ah) & RMSE (Ah) & \(R^2\)\\
+\midrule
+Training-fold mean baseline & 0.1736 & 0.2017 & -0.0315\\
+Linear regression (selected) & \textbf{0.0086} & \textbf{0.0103} & \textbf{0.9973}\\
+Random forest & 0.0381 & 0.0493 & 0.9384\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=30cm,y=1cm]
+    \foreach \x/\lab in {0/0,0.05/0.05,0.10/0.10,0.15/0.15,0.20/0.20} {
+        \draw[gray!45] (\x,0.35) -- (\x,3.55);
+        \node[below,font=\small] at (\x,0.3) {\lab};
+    }
+    \node[anchor=east,align=right,font=\small] at (0,1) {Linear regression};
+    \node[anchor=east,align=right,font=\small] at (0,2) {Random forest};
+    \node[anchor=east,align=right,font=\small] at (0,3) {Mean baseline};
+    \draw[fill=green!55,draw=navy] (0,0.8) rectangle (0.008586,1.2);
+    \draw[fill=blue!45,draw=navy] (0,1.8) rectangle (0.038109,2.2);
+    \draw[fill=orange!55,draw=navy] (0,2.8) rectangle (0.173640,3.2);
+    \node[anchor=west,font=\small] at (0.010,1) {0.0086};
+    \node[anchor=west,font=\small] at (0.040,2) {0.0381};
+    \node[anchor=west,font=\small] at (0.176,3) {0.1736};
+    \node[anchor=north,font=\small] at (0.10,0.05) {Cross-validated MAE (Ah)};
+\end{tikzpicture}
+\caption{Capacity prediction MAE comparison on held-out cells.}
+\label{fig:capacity-mae}
+\end{figure}
+
+The selected model's measured error is low within this specific dataset.
+However, all cells were measured under one laboratory protocol, and the ambient
+temperature feature is constant at 24 \(^{\circ}\)C. The high \(R^2\) should not
+be interpreted as evidence of generalization to field batteries. The inference
+service also applies training-range guards and rejects out-of-domain feature
+values rather than silently extrapolating.
+
+\subsection{Future-capacity-loss classification}
+
+The classifier is a class-weighted logistic regression with median imputation,
+standardization, and a five-subsequent-checkpoint target horizon. Only 11 of the
+596 valid examples are positive (1.85\%). Grouped validation results are shown
+in Table~\ref{tab:risk-results}.
+
+\begin{table}[htbp]
+\centering
+\caption{Leave-one-cell-out future-capacity-loss classification results.}
+\label{tab:risk-results}
+\begin{tabular}{lr}
+\toprule
+Measure & Result\\
+\midrule
+Positive labels / examples & 11 / 596 (1.85\%)\\
+Precision & 0.121\\
+Recall & 0.636\\
+F1 & 0.203\\
+PR-AUC (average precision) & 0.253\\
+Target horizon & 5 later discharge checkpoints\\
+Positive-label rule & More than 5\% measured capacity loss\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The recall is higher than precision, while most positive predictions are false
+alarms under this validation. The positive class is very small, and only four
+cell groups are available. Consequently, the model's output is an experimental
+probability for a narrowly defined future-capacity-loss label, not a calibrated
+failure probability, safety indicator, or reuse decision.
+
+\subsection{Capacity forecasting and RUL}
+
+Forecasting was assessed at a five-checkpoint horizon across 109 chronological
+holdout forecasts. Persistence repeats the last observed capacity. Linear trend
+fits a least-squares line to the recent history and extrapolates it. The model
+selection rule chose the lower-MAE method.
+
+\begin{table}[htbp]
+\centering
+\caption{Chronological five-checkpoint forecast comparison.}
+\label{tab:forecast-results}
+\begin{tabular}{lrr}
+\toprule
+Baseline & MAE (Ah) & RMSE (Ah)\\
+\midrule
+Persistence (selected) & \textbf{0.0232} & \textbf{0.0260}\\
+Linear trend & 0.0275 & 0.0346\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=145cm,y=1cm]
+    \foreach \x/\lab in {0/0,0.01/0.01,0.02/0.02,0.03/0.03} {
+        \draw[gray!45] (\x,0.35) -- (\x,2.45);
+        \node[below,font=\small] at (\x,0.3) {\lab};
+    }
+    \node[anchor=east,font=\small] at (0,1) {Persistence};
+    \node[anchor=east,font=\small] at (0,2) {Linear trend};
+    \draw[fill=green!55,draw=navy] (0,0.8) rectangle (0.023237,1.2);
+    \draw[fill=blue!45,draw=navy] (0,1.8) rectangle (0.027530,2.2);
+    \node[anchor=west,font=\small] at (0.0238,1) {0.0232};
+    \node[anchor=west,font=\small] at (0.0281,2) {0.0275};
+    \node[anchor=north,font=\small] at (0.015,0.05) {Five-step MAE (Ah)};
+\end{tikzpicture}
+\caption{Five-checkpoint chronological forecast MAE.}
+\label{fig:forecast-mae}
+\end{figure}
+
+The result favors the simplest baseline for these data. RUL is separately
+computed as a trend-to-threshold projection using the NASA experiment's 1.4 Ah
+cutoff. No RUL error metric or independent time-to-EOL validation is established;
+therefore, RUL is a sensitivity estimate rather than a service-life guarantee.
+
+\subsection{Unsupervised analysis, association, and retrieval}
+
+K-Means with three clusters is applied to standardized, median-imputed operating
+features from the 854 local episode records. PCA is fit to the same standardized
+feature matrix. The two retained components explain 67.80\% of total variance.
+Cluster metrics and descriptive outputs are summarized below.
+
+\begin{table}[htbp]
+\centering
+\caption{Unsupervised and descriptive-analysis evidence on the local dataset.}
+\label{tab:unsup-results}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Analysis & Observed result\\
+\midrule
+K-Means & 3 clusters; silhouette \(0.2851\); Davies--Bouldin \(1.2821\)\\
+PCA & Component 1: \(39.29\%\); component 2: \(28.50\%\); cumulative: \(67.80\%\)\\
+Association rules & 12 retained rules over discretized discharge-row count, mean load current, and mean battery temperature\\
+Historical profiles & 26 battery profiles; cosine-similarity retrieval; no validated suitability labels\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+One retained rule is
+\[
+\{\text{high discharge-row count}\}
+\Rightarrow
+\{\text{low mean load current}\},
+\]
+with support \(0.111\), confidence \(0.736\), and lift \(2.089\). These are
+descriptive associations and do not establish causal mechanisms. The profile
+retrieval component returns similar historical pack profiles; it has no
+validated outcome labels or suitability ground truth, so no predictive
+recommendation score is claimed.
+
+\section{System Architecture}
+
+The application separates data preparation and training from API inference.
+Raw and generated data stay outside the source-controlled application image.
+The FastAPI process serves both the dashboard and JSON endpoints, loading
+versioned model/profile artifacts from their configured local directories.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=0.75cm and 0.8cm]
+    \node[data] (sources) {Two independent\\data sources};
+    \node[process,right=of sources,yshift=0.8cm] (localpipe) {Local cleaning and\\descriptive analysis};
+    \node[process,right=of sources,yshift=-0.8cm] (nasapipe) {NASA adapter and\\supervised training};
+    \node[data,right=of localpipe] (profiles) {Unsupervised\\profile artifacts};
+    \node[data,right=of nasapipe] (models) {Capacity/risk models\\and manifest};
+    \node[model,right=1.1cm of profiles,yshift=-0.8cm,text width=3.3cm] (service) {FastAPI application\\Pydantic validation\\model-backed services};
+    \node[process,right=of service,yshift=0.7cm] (dashboard) {Browser dashboard};
+    \node[process,right=of service,yshift=-0.7cm] (rest) {REST API and\\OpenAPI documentation};
+    \node[warning,below=1.05cm of service,text width=3.3cm] (limits) {Range checks, validation warnings,\\research-only disclaimers};
+
+    \draw[arrow] (sources) -- (localpipe);
+    \draw[arrow] (sources) -- (nasapipe);
+    \draw[arrow] (localpipe) -- (profiles);
+    \draw[arrow] (nasapipe) -- (models);
+    \draw[arrow] (profiles.east) -| (service.north west);
+    \draw[arrow] (models.east) -| (service.south west);
+    \draw[arrow] (service) -- (dashboard);
+    \draw[arrow] (service) -- (rest);
+    \draw[arrow] (service) -- (limits);
+\end{tikzpicture}%
+}
+\caption{Logical system architecture. Independent data adapters preserve source provenance; the API exposes separate analytics and supervised operations.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{API surface}
+
+\begin{table}[htbp]
+\centering
+\caption{Implemented application routes and their purpose.}
+\label{tab:api}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Route & Purpose\\
+\midrule
+\texttt{GET /} & FastAPI-served research dashboard\\
+\texttt{GET /health} & Service and artifact availability\\
+\texttt{GET /docs} & Interactive OpenAPI documentation\\
+\texttt{GET /model/info} & Model provenance and validation metadata\\
+\texttt{GET /model/example} & Recorded NASA B0005 checkpoint example\\
+\texttt{POST /battery/predict-capacity} & Experimental measured-capacity and SOH estimate\\
+\texttt{POST /battery/forecast} & Capacity forecast baseline and trend-based RUL projection\\
+\texttt{POST /battery/classify-risk} & Experimental five-checkpoint capacity-loss classification\\
+\texttt{POST /battery/assess}, \texttt{/battery/recommend} & Historical operating-profile comparison and retrieval\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Pydantic schemas validate numeric inputs and API routes report missing artifacts
+or out-of-range observations rather than returning success-shaped fallbacks.
+The reference NASA capacity example is an observed row from the training dataset
+and is intended only to demonstrate input/output behavior, not as held-out
+evaluation evidence.
+
+\section{Containerization Workflow}
+
+The Dockerfile is based on \texttt{python:3.11-slim}, installs the application,
+copies source and API code, creates a non-root user with UID 10001, and starts
+Uvicorn on port 8000. The Docker Compose file currently defines one service:
+the FastAPI application. It maps port 8000, mounts descriptive and supervised
+artifacts read-only, and probes \texttt{/health}. The Docker build context
+excludes raw data, processed data, generated artifacts, reports, and tests.
+Thus, artifacts must be prepared locally or supplied as a separate mounted
+volume; they are not baked into the image.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[node distance=0.6cm and 0.7cm]
+    \node[data] (deps) {Install project\\dependencies};
+    \node[process,right=of deps] (data) {Download verified NASA files;\\build model artifacts};
+    \node[process,right=of data] (build) {\texttt{docker compose up --build}};
+    \node[model,right=of build] (container) {Non-root API container\\port 8000};
+    \node[process,below=of container] (health) {Compose health check\\GET /health};
+    \node[data,left=of health] (ui) {Dashboard, API,\\and /docs};
+    \node[warning,below=of health] (stop) {\texttt{docker compose down}};
+
+    \draw[flowarrow] (deps) -- (data);
+    \draw[flowarrow] (data) -- (build);
+    \draw[flowarrow] (build) -- (container);
+    \draw[flowarrow] (container) -- (health);
+    \draw[flowarrow] (health) -- (ui);
+    \draw[flowarrow] (health) -- (stop);
+\end{tikzpicture}%
+}
+\caption{Containerization and local run workflow. Model artifacts are mounted read-only and remain separate from the image.}
+\label{fig:container}
+\end{figure}
+
+The repository records a Docker build and healthy Compose smoke test on
+12 December 2026, including a non-root runtime. A new Docker build was not
+recorded for the current report date, so that earlier smoke test should not be
+read as verification of every subsequent code change. The current Compose
+configuration does not deploy Prefect server/worker or PostgreSQL services.
+
+\section{CI/CD Pipeline}
+
+The implemented GitHub Actions workflow is a continuous-integration test
+workflow, not a complete continuous-delivery pipeline. It runs on pushes to
+\texttt{main} and pull requests. The job checks out the repository, sets up
+Python 3.11 with pip caching, installs the editable project with test
+dependencies, runs Pytest, and compiles source, application, and script Python
+files.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.87\linewidth}{!}{%
+\begin{tikzpicture}[node distance=0.55cm and 0.65cm]
+    \node[data] (trigger) {Push to main\\or pull request};
+    \node[process,right=of trigger] (checkout) {Checkout\\repository};
+    \node[process,right=of checkout] (python) {Set up Python 3.11\\install \texttt{.[test]}};
+    \node[model,right=of python] (pytest) {Run\\Pytest};
+    \node[model,right=of pytest] (compile) {Run\\compileall};
+    \node[warning,below=of compile] (notcd) {No image publishing,\\deployment, or model promotion};
+    \draw[flowarrow] (trigger) -- (checkout);
+    \draw[flowarrow] (checkout) -- (python);
+    \draw[flowarrow] (python) -- (pytest);
+    \draw[flowarrow] (pytest) -- (compile);
+    \draw[flowarrow] (compile) -- (notcd);
+\end{tikzpicture}%
+}
+\caption{Current GitHub Actions CI workflow and its delivery boundary.}
+\label{fig:ci}
+\end{figure}
+
+The currently checked-in workflow does not invoke Ruff, train models, build or
+smoke-test a Docker image, publish a container image, or deploy an application.
+Those tasks appeared in the original course implementation brief but are not
+implemented in the current workflow. Deployment is documented as a manual
+Docker Compose operation. The project therefore has automated CI but not
+automated CD. No claim is made that a commit is automatically released or
+promoted to production.
+
+\section{Prefect Orchestration Flow}
+
+The implemented Prefect flow is deliberately narrower than a complete
+train/evaluate/publish lifecycle. The flow named
+\texttt{secondlifeiq-feature-pipeline} calls a feature-building task and then a
+validation task. Feature building reads local CSVs, cleans and segments by
+battery, extracts cycle summaries, adds battery-local lag/rolling fields, and
+writes the processed CSV. Validation checks that the table is nonempty and
+does not contain forbidden target columns such as capacity, SOH, RUL, or reuse
+suitability. The flow returns row, battery, and column counts.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=0.65cm and 0.8cm]
+    \node[data] (raw) {Local raw CSV\\directory};
+    \node[process,right=of raw] (task1) {Prefect task: ingest and clean\\2 retries; 5 s delay};
+    \node[process,right=of task1] (build) {Build features\\clean, segment, summarize, lag};
+    \node[data,right=of build] (csv) {Feature table\\CSV output};
+    \node[process,below=of csv] (task2) {Prefect task: validate\\1 retry; 5 s delay};
+    \node[model,left=of task2] (checks) {Nonempty table;\\no fabricated target columns};
+    \node[data,left=of checks] (result) {Return row, battery,\\and column counts};
+    \node[warning,below=of task2] (scope) {No NASA model training, MLflow run,\\artifact promotion, or deployed worker};
+
+    \draw[flowarrow] (raw) -- (task1);
+    \draw[flowarrow] (task1) -- (build);
+    \draw[flowarrow] (build) -- (csv);
+    \draw[flowarrow] (csv) -- (task2);
+    \draw[flowarrow] (task2) -- (checks);
+    \draw[flowarrow] (checks) -- (result);
+    \draw[flowarrow] (task2) -- (scope);
+\end{tikzpicture}%
+}
+\caption{Feature flow with optional Prefect and synchronous fallback.}
+\label{fig:prefect}
+\end{figure}
+
+The Prefect import is optional: when the package is unavailable, lightweight
+decorator fallbacks allow the same functions to execute synchronously. The
+feature task has two retries and the validation task one retry, each with a
+five-second delay when running under Prefect. The current flow does not train
+the NASA capacity/risk models, execute forecast comparisons, log experiments to
+MLflow, or promote versioned artifacts. Although MLflow is declared as a
+project dependency, experiment logging and model promotion are not wired into
+the workflow. There is no deployed Prefect server or worker in Docker Compose.
+
+\section{Final Observations}
+
+\begin{enumerate}
+    \item \textbf{Data validation determined the model scope.} The large local
+    dataset has extensive telemetry but no measured supervised outcomes. NASA
+    PCoE records supply a separate, real capacity target for a limited
+    laboratory experiment.
+    \item \textbf{Simple baselines were informative.} Linear regression
+    outperformed the tested mean and random-forest capacity estimators on
+    leave-one-cell-out folds, while persistence beat the linear-trend forecast
+    baseline on the chronological evaluation tail.
+    \item \textbf{Sparse labels limit risk use.} Eleven positive future-loss
+    labels are insufficient for a reliable operational risk model; its low
+    precision is explicitly surfaced.
+    \item \textbf{Unsupervised outputs are exploratory.} The clustering and
+    association metrics describe structure in the available local observations;
+    they do not establish natural aging classes, causal relationships, or safe
+    second-life categories.
+    \item \textbf{The software has a usable service boundary.} FastAPI serves
+    both the dashboard and APIs, with model metadata, input validation, and
+    generated artifact separation. The CI and orchestration layers remain
+    smaller than the full originally proposed MLOps stack.
+\end{enumerate}
+
+\section{Limitations and Future Work}
+
+\subsection{Limitations}
+
+\begin{itemize}
+    \item Only four NASA cells and one laboratory setting underpin the
+    supervised capacity and risk experiments. Ambient temperature is constant
+    in the observed capacity feature range, and discharge cutoffs vary.
+    \item The high regression \(R^2\) and low MAE are internal grouped
+    cross-validation results, not an external benchmark or field performance
+    guarantee.
+    \item The risk target is a chosen statistical definition
+    (greater-than-5\% loss five discharges later), not a standard safety limit.
+    There are only 11 positive observations, with low precision.
+    \item RUL is a slope projection to an experiment-specific 1.4 Ah cutoff.
+    It is not a validated survival estimate, and B0007 did not reach that
+    cutoff during observation.
+    \item The local dataset has only 26 pack identifiers, no measured capacity
+    trajectory, and only three second-life packs. Its profile retrieval is
+    descriptive, with no suitability labels or performance ground truth.
+    \item The NASA raw data was retrieved from a pinned public mirror because
+    the cited NASA record did not expose a downloadable resource. The mirror
+    has no separate repository license in the audited materials, and NASA
+    archive checksums were unavailable for independent comparison.
+    \item The current CI workflow omits linting and image validation; the
+    current Prefect flow covers feature preparation only; MLflow tracking,
+    automated model promotion, and full deployment automation are not
+    implemented.
+\end{itemize}
+
+\subsection{Future work}
+
+\begin{enumerate}
+    \item Obtain additional compatible, measured-capacity cell datasets and
+    evaluate on cells and protocols never used for model selection. Keep source
+    adapters separate until units, chemistry, test protocol, and target
+    definitions are independently reconciled.
+    \item Expand the risk evaluation with substantially more positive outcomes;
+    report per-cell metrics, calibration, uncertainty, and decision thresholds.
+    Refrain from operational risk use until validation is adequate.
+    \item Evaluate RUL against observed EOL times with censoring-aware methods
+    and independent batteries. Clearly separate experiment-specific EOL from
+    second-life acceptance criteria.
+    \item Add quality-checked visual diagnostics for cluster profiles, PCA,
+    forecasting residuals, and cell-level model errors. Assess stability under
+    alternate feature sets and cluster counts.
+    \item Extend Prefect orchestration to validated training and evaluation
+    tasks, add MLflow run logging, and define explicit artifact promotion
+    criteria without allowing failed validation to replace approved models.
+    \item Extend GitHub Actions with Ruff, Docker build/smoke tests, and an
+    explicit release workflow if automated delivery is required. Test the
+    complete Compose configuration after changes.
+    \item Add dedicated, independently collected reuse outcomes and safety
+    inspection data before considering any suitability or safety model. Such
+    development would require domain-expert review and should not infer safety
+    from capacity alone.
+\end{enumerate}
+
+\section{Reproducibility and Run Instructions}
+
+The following commands reflect the repository's Windows PowerShell setup.
+Raw NASA files and generated artifacts are intentionally excluded from Git;
+download and training commands must be run before using supervised endpoints.
+
+\begin{verbatim}
+python -m pip install -e ".[test]"
+python scripts\download_nasa_pcoe.py
+$env:PYTHONPATH="src"
+python scripts\train_nasa_models.py
+python scripts\build_features.py
+python scripts\run_unsupervised.py
+python -m pytest
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+\end{verbatim}
+
+The dashboard is served at \url{http://127.0.0.1:8000/}; interactive API
+documentation is at \url{http://127.0.0.1:8000/docs}. The documented container
+entry point is:
+\begin{verbatim}
+docker compose up --build
+docker compose down
+\end{verbatim}
+
+The generated validation manifest records the model versions, feature ranges,
+split strategy, evaluation metrics, and limitations used by the service.
+Ordinary CI uses synthetic tests and does not download the full datasets or
+train on all raw records.
+
+\section{Conclusion}
+
+SecondLifeIQ demonstrates a traceable route from audited battery records to
+feature extraction, selected classical models, exploratory analysis, and an
+API-backed dashboard. Its most important methodological result is the strict
+separation between local pack telemetry, which has no measured target, and NASA
+cell records, which do. The NASA-derived capacity regression and forecast
+comparisons are promising only within their narrow experimental setting. The
+risk classifier, RUL projection, cluster structure, and historical retrieval
+remain exploratory. The system intentionally makes no claim about battery
+safety or second-life suitability; addressing those questions requires
+additional, validated outcome data and engineering assessment.
+
+\begin{thebibliography}{99}
+
+\bibitem{nasa-record}
+NASA Ames Prognostics Center of Excellence,
+\emph{Li-ion Battery Aging Datasets}, NASA Open Data.
+\url{https://data.nasa.gov/dataset/li-ion-battery-aging-datasets}.
+Accessed 15 December 2026.
+
+\bibitem{nasa-mirror}
+\texttt{dhruvdwivedi1000},
+\emph{BatteryAgingARC-FY08Q4 public mirror, Raw Data directory},
+GitHub revision \texttt{c9307e1986513e9bf0e26fd593aaf77ec255918e}.
+\href{https://github.com/dhruvdwivedi1000/1.-BatteryAgingARC-FY08Q4/tree/c9307e1986513e9bf0e26fd593aaf77ec255918e/Raw%20Data}
+{GitHub repository at the pinned revision (Raw Data directory)}.
+Accessed 15 December 2026. Provenance caveats are recorded in the project
+dataset audit.
+
+\bibitem{nasa-audit}
+SecondLifeIQ project team, \emph{NASA PCoE Battery Dataset Audit},
+\texttt{reports/nasa\_pcoe\_audit.md}, 15 December 2026.
+
+\bibitem{local-audit}
+SecondLifeIQ project team, \emph{SecondLifeIQ Dataset Audit},
+\texttt{reports/dataset\_audit.md}, 11 December 2026.
+
+\bibitem{sklearn}
+F. Pedregosa et al., ``Scikit-learn: Machine Learning in Python,''
+\emph{Journal of Machine Learning Research}, vol. 12, pp. 2825--2830, 2011.
+See also scikit-learn model evaluation documentation:
+\url{https://scikit-learn.org/stable/modules/model_evaluation.html}.
+
+\bibitem{fastapi}
+FastAPI, \emph{FastAPI Documentation}.
+\url{https://fastapi.tiangolo.com/}.
+Accessed 15 December 2026.
+
+\bibitem{prefect}
+Prefect Technologies, \emph{Prefect Documentation}.
+\url{https://docs.prefect.io/}.
+Accessed 15 December 2026.
+
+\bibitem{docker}
+Docker, \emph{Docker Compose Documentation}.
+\url{https://docs.docker.com/compose/}.
+Accessed 15 December 2026.
+
+\bibitem{actions}
+GitHub, \emph{GitHub Actions Documentation}.
+\url{https://docs.github.com/actions}.
+Accessed 15 December 2026.
+
+\end{thebibliography}
+
+\end{document}

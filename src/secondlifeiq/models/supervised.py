@@ -27,7 +27,6 @@ from sklearn.preprocessing import StandardScaler
 
 from secondlifeiq.data.nasa_pcoe import END_OF_LIFE_CAPACITY_AH, RATED_CAPACITY_AH
 
-
 CAPACITY_FEATURE_COLUMNS = [
     "cycle_index",
     "ambient_temperature_c",
@@ -299,7 +298,7 @@ def train_nasa_models(data_dir: Path, output_dir: Path) -> dict[str, Any]:
         "f1": float(f1_score(risk_target, risk_predictions, zero_division=0)),
         "pr_auc": float(average_precision_score(risk_target, risk_probabilities)),
         "positive_labels": int(risk_target.sum()),
-        "observations": int(len(risk_target)),
+        "observations": len(risk_target),
         "battery_groups": int(risk_groups.nunique()),
         "label": (
             "Measured capacity decreases by more than 5% from the current "
@@ -320,18 +319,60 @@ def train_nasa_models(data_dir: Path, output_dir: Path) -> dict[str, Any]:
         <= forecast_validation["persistence_mae_ah"]
         else "persistence"
     )
+    sample_rows = cycles.loc[
+        (cycles["battery_id"] == "B0005") & (cycles["cycle_index"] == 40),
+        CAPACITY_FEATURE_COLUMNS,
+    ]
+    if sample_rows.empty:
+        raise ValueError("NASA B0005 discharge checkpoint 40 is required for the UI example")
+    sample_input = {
+        column: (
+            int(sample_rows.iloc[0][column])
+            if column == "cycle_index"
+            else float(sample_rows.iloc[0][column])
+        )
+        for column in CAPACITY_FEATURE_COLUMNS
+    }
     manifest: dict[str, Any] = {
         "source": "NASA Ames PCoE Li-ion Battery Aging Dataset",
         "battery_ids": battery_ids,
-        "capacity_observations": int(len(cycles)),
+        "capacity_observations": len(cycles),
         "rated_capacity_ah": RATED_CAPACITY_AH,
         "end_of_life_capacity_ah": END_OF_LIFE_CAPACITY_AH,
         "capacity_model": selected_name,
         "capacity_features": CAPACITY_FEATURE_COLUMNS,
+        "capacity_feature_ranges": {
+            column: {
+                "min": float(cycles[column].min()),
+                "max": float(cycles[column].max()),
+            }
+            for column in CAPACITY_FEATURE_COLUMNS
+        },
+        "capacity_target_range_ah": {
+            "min": float(cycles["measured_capacity_ah"].min()),
+            "max": float(cycles["measured_capacity_ah"].max()),
+        },
+        "input_example": sample_input,
+        "capacity_model_parameters": {
+            "imputer_strategy": "median",
+            "fit_intercept": True,
+        },
         "capacity_grouped_validation": capacity_validation,
         "risk_horizon_checkpoints": RISK_HORIZON,
         "risk_loss_threshold_pct": RISK_LOSS_THRESHOLD * 100.0,
         "risk_features": RISK_FEATURE_COLUMNS,
+        "risk_feature_ranges": {
+            column: {
+                "min": float(risk_features[column].min()),
+                "max": float(risk_features[column].max()),
+            }
+            for column in RISK_FEATURE_COLUMNS
+        },
+        "risk_model_parameters": {
+            "class_weight": "balanced",
+            "max_iter": 1000,
+            "random_state": 42,
+        },
         "risk_grouped_validation": risk_validation,
         "forecast_method": forecast_method,
         "forecast_chronological_validation": forecast_validation,

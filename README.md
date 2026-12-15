@@ -1,14 +1,16 @@
 # SecondLifeIQ
 
-SecondLifeIQ is a battery lifecycle intelligence and MLOps project for the CS351 Artificial Intelligence semester project. It provides battery-local cycle feature extraction, descriptive unsupervised analysis, historical profile retrieval, a FastAPI service, a Prefect-oriented feature flow, tests, CI, and Docker packaging...
+SecondLifeIQ is a battery lifecycle intelligence and MLOps project for the CS351 Artificial Intelligence semester project. It provides battery-local cycle feature extraction, descriptive unsupervised analysis, NASA PCoE-based experimental capacity and degradation estimates, historical profile retrieval, a FastAPI dashboard and API, a Prefect-oriented feature flow, tests, CI, and Docker packaging.
 
-The local dataset has no verified capacity, SOH, RUL, or future-degradation target. Capacity regression, forecasting, risk classification, and reuse-suitability claims are therefore intentionally unavailable. Clusters and recommendations are descriptive, not safety assessments.
+The original 26-pack dataset remains descriptive and does not contain measured capacity or reuse outcomes. A separate NASA PCoE cell dataset supports experimental capacity, SOH, RUL, and future-capacity-loss estimates. These lab-derived models are not validated for other cell types or operating protocols and do not determine reuse suitability or safety.
 
 ## Dataset
 
 The local data is under `data/raw/battery_alt_dataset/` and is MIT licensed. It contains 26 battery-pack CSV files across regular, recommissioned, and second-life subsets. Raw data is intentionally ignored by Git.
 
 The dataset audit is in [reports/dataset_audit.md](reports/dataset_audit.md).
+
+The NASA PCoE data audit and grouped validation results are in [reports/nasa_pcoe_audit.md](reports/nasa_pcoe_audit.md). The NASA dataset is ingested separately; its cell records are never merged with the local pack-level CSVs.
 
 The Phase 1 feature dictionary is in [feat.md](feat.md), and implementation decisions are in [DECISIONS.md](DECISIONS.md).
 
@@ -21,6 +23,16 @@ Python 3.11 or later is the project target.
 ```powershell
 python -m pip install -e ".[test]"
 ```
+
+Fetch the four source files and train the versioned local model artifacts:
+
+```powershell
+python scripts/download_nasa_pcoe.py
+$env:PYTHONPATH="src"
+python scripts/train_nasa_models.py
+```
+
+The raw MATLAB files and generated model artifacts are ignored by Git. Re-run these commands after cloning before using the capacity and risk endpoints.
 
 ## Tests
 
@@ -42,7 +54,7 @@ python scripts/run_unsupervised.py `
   --output-dir artifacts/unsupervised
 ```
 
-The feature table contains operating summaries and battery-safe lag/rolling features. It does not contain invented capacity, SOH, RUL, or second-life suitability values. The analysis script creates cluster, PCA, association-rule, and historical battery-profile CSVs.
+The feature table contains operating summaries and battery-safe lag/rolling features. It does not contain capacity, SOH, RUL, or second-life suitability labels. The analysis script creates cluster, PCA, association-rule, and historical battery-profile CSVs.
 
 ## Run the API
 
@@ -51,7 +63,11 @@ $env:PYTHONPATH="src"
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/` for the battery-record comparison dashboard or `http://127.0.0.1:8000/docs` for the API schema.
+Open `http://127.0.0.1:8000/` for the dashboard, `http://127.0.0.1:8000/docs` for the API schema, or `http://127.0.0.1:8000/model/info` for model provenance and validation metrics. The dashboard's “Fill NASA example” action loads a recorded input row for demonstration.
+
+Capacity prediction accepts completed-discharge summary measurements from the NASA protocol and rejects inputs or outputs outside the observed training ranges. SOH is predicted capacity divided by the dataset's 2 Ah rated capacity. RUL is an experimental trend projection to NASA's 1.4 Ah laboratory EOL cutoff. The future-risk label is a greater-than-5% measured-capacity decrease over the next five discharge checkpoints; its positive labels are sparse, so its probabilities are experimental. The chronological validation selected a persistence forecast over linear extrapolation.
+
+No available source has verified reuse-suitability or battery-safety labels. Those outputs are deliberately not inferred from capacity or similarity.
 
 ## Docker
 
@@ -59,4 +75,4 @@ Open `http://127.0.0.1:8000/` for the battery-record comparison dashboard or `ht
 docker compose up --build
 ```
 
-The API container runs as a non-root user. Docker excludes raw/processed datasets and generated artifacts from its build context; Compose mounts `artifacts/unsupervised/` read-only for recommendation requests. Generate those artifacts first if they are not present. The Compose health check probes `/health`.
+The API container runs as a non-root user. Docker excludes raw/processed datasets and generated artifacts from its build context; Compose mounts `artifacts/unsupervised/` and `artifacts/supervised/` read-only. Generate both artifact directories before using recommendations and supervised predictions. The Compose health check probes `/health`.

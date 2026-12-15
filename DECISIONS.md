@@ -2,12 +2,12 @@
 
 ## Dataset decisions
 
-1. The 26 local CSV files are treated as the only available dataset in this workspace.
-2. No separate OSF or NASA archive is assumed to exist locally.
-3. No NASA, OSF, or subset data is merged in Phase 1.
-4. Raw CSV files remain unchanged.
-5. Battery identifiers are the CSV filename stems.
-6. `subset` identifies regular, recommissioned, or second-life provenance.
+1. The 26 local CSV files and NASA PCoE MATLAB cell files are separate sources with separate adapters.
+2. NASA PCoE measured capacities are used only with features extracted from NASA PCoE discharge records.
+3. NASA, OSF, and local pack data are never merged without a separate measurement-compatibility audit.
+4. Raw source files remain unchanged.
+5. Local-pack identifiers are the CSV filename stems; NASA cell identifiers are MATLAB filename stems.
+6. `subset` identifies regular, recommissioned, or second-life provenance for local packs only.
 7. AppleDouble `__MACOSX` files are ignored.
 
 ## Timestamp and cycle decisions
@@ -50,12 +50,15 @@
 
 ## Future modeling decisions
 
-1. Any supervised capacity task waits for a verified capacity or SOH source.
-2. Classification labels must be generated only from future diagnostic outcomes.
-3. Regression and forecasting use battery-grouped or chronological validation, respectively.
-4. Clustering and PCA use standardized cycle/battery features.
-5. Association rules are descriptive and not causal.
-6. Recommendation is historical profile retrieval, not reuse certification.
+1. NASA rated capacity is 2 Ah; SOH is measured/predicted capacity divided by this reference.
+2. NASA experimental end-of-life is 1.4 Ah; this is not a second-life safety threshold.
+3. Future-risk labels use future measured capacity only: more than 5% loss at the fifth subsequent discharge.
+4. Capacity and risk models use leave-one-battery-out validation; forecasting is evaluated chronologically.
+5. Current risk labels are sparse and predictions remain experimental.
+6. RUL is a recent-capacity-trend projection to the NASA experiment's EOL cutoff.
+7. Clustering and PCA use standardized cycle/battery features.
+8. Association rules are descriptive and not causal.
+9. Recommendation is historical profile retrieval, not reuse certification.
 
 ## Phase 4 decisions
 
@@ -69,10 +72,13 @@
 
 ## Phase 5 decisions
 
-1. `/health` reports whether historical profile artifacts are loaded.
-2. `/battery/recommend` is the only implemented battery prediction endpoint.
-3. Capacity, forecast, and risk endpoints return HTTP 501 until verified targets exist.
-4. API responses include a model version and reuse-suitability disclaimer.
+1. `/health` reports historical-profile and supervised-model artifact availability.
+2. `/battery/predict-capacity` uses a NASA PCoE model and returns capacity, SOH, and grouped validation metrics.
+3. `/battery/forecast` returns the chronologically selected capacity baseline and a separate trend-based RUL projection.
+4. `/battery/classify-risk` uses a future-capacity-loss label and exposes its grouped validation warning.
+5. Supervised endpoints return HTTP 503 when generated model artifacts are absent; invalid measurement inputs return HTTP 422.
+6. `/` serves the custom HTML dashboard and `/model/info` exposes model provenance and metrics.
+7. No API output is a reuse-suitability or safety certification.
 
 ## Phase 6-8 decisions
 

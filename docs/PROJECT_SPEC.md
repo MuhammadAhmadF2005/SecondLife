@@ -14,14 +14,17 @@ SecondLifeIQ studies lithium-ion battery lifecycle telemetry and provides descri
 - Clustering and PCA
 - Association-rule discovery
 - Historical battery-profile retrieval
+- Experimental capacity and SOH estimates from a separate NASA PCoE cell dataset
+- Capacity trend forecasting, experimental RUL, and a future-capacity-loss risk classifier
 - FastAPI inference and health endpoints
+- FastAPI-served dashboard for estimates and historical comparisons
 - Prefect-oriented feature workflow
 - Automated tests and containerization
 
-## Blocked supervised scope
+## Dataset-specific limitations
 
-Measured capacity, SOH, RUL, future-degradation-risk labels, and capacity forecast targets are not present in the local dataset. These tasks remain blocked until a documented verified target is supplied.
+The local 26-pack dataset still has no measured capacity, SOH, RUL, or future-degradation-risk labels and remains descriptive only. Supervised estimates use the separately ingested NASA PCoE dataset: four cells and 636 measured discharge-capacity checkpoints under one lab protocol. The NASA-model evaluation and its limitations are recorded in [reports/nasa_pcoe_audit.md](../reports/nasa_pcoe_audit.md).
 
 ## Safety boundary
 
-The system does not certify battery reuse, suitability, safety, or residential/commercial deployment. Recommendations are historical similarity results only.
+The system does not estimate or certify battery reuse suitability, safety, or residential/commercial deployment. NASA's 1.4 Ah end-of-life cutoff is specific to that experiment; it is not a second-life decision threshold. Historical recommendations remain similarity results only.

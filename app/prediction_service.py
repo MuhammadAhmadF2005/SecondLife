@@ -57,11 +57,29 @@ class PredictionService:
 
     def predict_capacity(self, measurements: dict[str, float | int]) -> dict[str, Any]:
         model = self._require_capacity_model()
+        feature_ranges = self.manifest.get("capacity_feature_ranges", {})
+        outside_range = [
+            column
+            for column, bounds in feature_ranges.items()
+            if not bounds["min"] <= measurements[column] <= bounds["max"]
+        ]
+        if outside_range:
+            raise ValueError(
+                "Measurements fall outside the NASA training ranges for: "
+                + ", ".join(sorted(outside_range))
+            )
+
         features = pd.DataFrame(
             [{column: measurements[column] for column in CAPACITY_FEATURE_COLUMNS}],
             columns=CAPACITY_FEATURE_COLUMNS,
         )
         capacity = float(model.predict(features)[0])
+        target_range = self.manifest.get("capacity_target_range_ah", {})
+        if target_range and not target_range["min"] <= capacity <= target_range["max"]:
+            raise ValueError(
+                "The estimate falls outside the measured NASA training-capacity range; "
+                "check that the input follows the NASA PCoE protocol."
+            )
         return {
             "model_version": "nasa-pcoe-capacity-v1",
             "model": self.manifest.get("capacity_model"),
@@ -77,6 +95,18 @@ class PredictionService:
                 "Experimental estimate trained on four NASA PCoE cells under one lab "
                 "protocol. It is not a measured value or a safety certification."
             ),
+        }
+
+    def prediction_example(self) -> dict[str, Any]:
+        if not self.manifest.get("input_example"):
+            raise FileNotFoundError(
+                f"Capacity model artifacts are unavailable in {self.artifact_dir}"
+            )
+        return {
+            "source": self.manifest["source"],
+            "record": "B0005 discharge checkpoint 40",
+            "input_example": self.manifest["input_example"],
+            "note": "Recorded NASA data example for demonstrating the input form.",
         }
 
     def forecast_capacity(
@@ -119,6 +149,17 @@ class PredictionService:
             capacity_history_ah,
             cycle_index=first_cycle_index + len(capacity_history_ah) - 1,
         )
+        feature_ranges = self.manifest.get("risk_feature_ranges", {})
+        outside_range = [
+            column
+            for column, bounds in feature_ranges.items()
+            if not bounds["min"] <= features[column] <= bounds["max"]
+        ]
+        if outside_range:
+            raise ValueError(
+                "Capacity history is outside NASA risk-model ranges for: "
+                + ", ".join(sorted(outside_range))
+            )
         row = pd.DataFrame([features])
         classes = list(model.classes_)
         probability = model.predict_proba(row)[0]

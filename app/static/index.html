@@ -289,7 +289,10 @@
                 </label>
               </div>
               <p class="help">Model validation holds out entire batteries. Current validation covers only four NASA PCoE cells.</p>
-              <button id="capacity-button" type="submit">Estimate capacity and SOH</button>
+              <div class="controls">
+                <button id="capacity-button" type="submit">Estimate capacity and SOH</button>
+                <button id="example-button" class="secondary" type="button">Fill NASA example</button>
+              </div>
             </form>
             <div id="capacity-results" class="result" aria-live="polite"></div>
           </div>
@@ -299,7 +302,7 @@
           <div class="panel-head">
             <p class="eyebrow">Measured capacity history</p>
             <h2 id="history-title">Forecast and degradation risk</h2>
-            <p>Enter measured capacity checkpoints in Ah, oldest first. Use at least six for risk classification.</p>
+            <p>Enter measured capacity checkpoints in Ah, oldest first. RUL uses NASA’s 1.4 Ah experiment cutoff; risk needs at least six in-range checkpoints.</p>
           </div>
           <div class="panel-body">
             <form id="history-form">
@@ -531,6 +534,27 @@
       } finally {
         button.disabled = false;
         button.textContent = "Estimate capacity and SOH";
+      }
+    });
+
+    document.getElementById("example-button").addEventListener("click", async () => {
+      try {
+        const response = await fetch("/model/example");
+        const example = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof example.detail === "string" ? example.detail : "The example record is unavailable.");
+        }
+        const form = document.getElementById("capacity-form");
+        for (const [name, value] of Object.entries(example.input_example)) {
+          form.elements.namedItem(name).value = value;
+        }
+        showResult(
+          document.getElementById("capacity-results"),
+          `${example.record} loaded. This is a recorded dataset example, not a held-out evaluation.`,
+          false,
+        );
+      } catch (error) {
+        showResult(document.getElementById("capacity-results"), error.message, true);
       }
     });
 

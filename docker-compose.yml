@@ -7,6 +7,7 @@ services:
       - PYTHONPATH=/app/src
     volumes:
       - ./artifacts/unsupervised:/app/artifacts/unsupervised:ro
+      - ./artifacts/supervised:/app/artifacts/supervised:ro
     healthcheck:
       test:
         - CMD
