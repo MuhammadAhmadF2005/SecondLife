@@ -1,0 +1,80 @@
+﻿{
+  "source": "NASA Ames PCoE Li-ion Battery Aging Dataset",
+  "battery_ids": [
+    "B0005",
+    "B0006",
+    "B0007",
+    "B0018"
+  ],
+  "capacity_observations": 636,
+  "rated_capacity_ah": 2.0,
+  "end_of_life_capacity_ah": 1.4,
+  "capacity_model": "linear_regression",
+  "capacity_features": [
+    "cycle_index",
+    "ambient_temperature_c",
+    "discharge_duration_s",
+    "discharge_voltage_mean_v",
+    "discharge_voltage_min_v",
+    "discharge_voltage_max_v",
+    "discharge_voltage_end_v",
+    "discharge_current_mean_a",
+    "discharge_temperature_mean_c",
+    "discharge_temperature_max_c",
+    "discharge_temperature_end_c"
+  ],
+  "capacity_grouped_validation": {
+    "mean_baseline": {
+      "mae_ah": 0.17364044645527119,
+      "rmse_ah": 0.20170962121661748,
+      "r2": -0.03147389500241338
+    },
+    "linear_regression": {
+      "mae_ah": 0.0085864778979106,
+      "rmse_ah": 0.010268382652060792,
+      "r2": 0.9973269375689755
+    },
+    "random_forest": {
+      "mae_ah": 0.038108543018579,
+      "rmse_ah": 0.049280506658381504,
+      "r2": 0.9384319580583513
+    }
+  },
+  "risk_horizon_checkpoints": 5,
+  "risk_loss_threshold_pct": 5.0,
+  "risk_features": [
+    "cycle_index",
+    "capacity_current_ah",
+    "soh_current_pct",
+    "slope_5_ah_per_checkpoint",
+    "recent_loss_5_pct"
+  ],
+  "risk_grouped_validation": {
+    "precision": 0.1206896551724138,
+    "recall": 0.6363636363636364,
+    "f1": 0.2028985507246377,
+    "pr_auc": 0.25305540337251076,
+    "positive_labels": 11,
+    "observations": 596,
+    "battery_groups": 4,
+    "label": "Measured capacity decreases by more than 5% from the current checkpoint to the checkpoint five discharges later",
+    "validation_warning": "Very few positive labels; probability estimates are experimental"
+  },
+  "forecast_method": "persistence",
+  "forecast_chronological_validation": {
+    "horizon_checkpoints": 5,
+    "holdout_observations": 109,
+    "trend_mae_ah": 0.027530476311306222,
+    "trend_rmse_ah": 0.03460256585341361,
+    "persistence_mae_ah": 0.02323721681222543,
+    "persistence_rmse_ah": 0.02602960264369223
+  },
+  "validation_strategy": "Leave-one-battery-out for regression and classification",
+  "limitations": [
+    "Only four cells under one laboratory protocol; performance may not generalize to other cells or operating conditions.",
+    "SOH is measured capacity divided by the dataset's 2 Ah rated capacity.",
+    "RUL uses a linear trend over recent measured diagnostic capacities and NASA's 1.4 Ah experimental EOL threshold.",
+    "The risk label is scarce and is not a safety threshold.",
+    "No reuse-suitability or safety labels are present."
+  ]
+}

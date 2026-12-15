@@ -3,23 +3,42 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse
 
-from app.schemas import RecommendationRequest, RecommendationResponse
+from app.prediction_service import PredictionService
+from app.schemas import (
+    CapacityForecastRequest,
+    CapacityHistoryRequest,
+    CapacityPredictionRequest,
+    RecommendationRequest,
+    RecommendationResponse,
+)
 from app.services import ArtifactService
 
 
 app = FastAPI(
     title="SecondLifeIQ",
     version="0.1.0",
-    description="Battery lifecycle intelligence with verified historical profile retrieval",
+    description=(
+        "Battery capacity estimates and trend forecasts from NASA PCoE cell histories, "
+        "alongside descriptive historical profile retrieval"
+    ),
 )
 service = ArtifactService(Path("artifacts/unsupervised"))
+prediction_service = PredictionService(Path("artifacts/supervised"))
+
+
+@app.get("/", include_in_schema=False)
+def dashboard() -> FileResponse:
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
 @app.get("/health")
 def health() -> dict[str, object]:
-    return service.health()
+    return {
+        **service.health(),
+        "supervised_models": prediction_service.health(),
+    }
 
 
 @app.post("/battery/assess")
@@ -48,27 +67,37 @@ def recommend(payload: RecommendationRequest) -> RecommendationResponse:
     )
 
 
-def unavailable(feature: str) -> JSONResponse:
-    return JSONResponse(
-        status_code=501,
-        content={
-            "status": "not_available",
-            "feature": feature,
-            "reason": "The local dataset has no verified measured capacity or degradation target.",
-        },
-    )
-
-
 @app.post("/battery/predict-capacity")
-def predict_capacity() -> JSONResponse:
-    return unavailable("capacity-regression")
+def predict_capacity(payload: CapacityPredictionRequest) -> dict[str, object]:
+    try:
+        return prediction_service.predict_capacity(payload.model_dump())
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
 
 
 @app.post("/battery/forecast")
-def forecast_capacity() -> JSONResponse:
-    return unavailable("capacity-time-series-forecasting")
+def forecast_capacity(payload: CapacityForecastRequest) -> dict[str, object]:
+    try:
+        return prediction_service.forecast_capacity(
+            payload.capacity_history_ah,
+            horizon=payload.horizon,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @app.post("/battery/classify-risk")
-def classify_risk() -> JSONResponse:
-    return unavailable("future-degradation-classification")
+def classify_risk(payload: CapacityHistoryRequest) -> dict[str, object]:
+    try:
+        return prediction_service.classify_risk(
+            payload.capacity_history_ah,
+            first_cycle_index=payload.first_cycle_index,
+        )
+    except (FileNotFoundError, ValueError) as error:
+        status_code = 503 if isinstance(error, FileNotFoundError) else 422
+        raise HTTPException(status_code=status_code, detail=str(error)) from error
+
+
+@app.get("/model/info")
+def model_info() -> dict[str, object]:
+    return prediction_service.prediction_info()

@@ -6,6 +6,8 @@ requires-python = ">=3.11"
 dependencies = [
     "numpy",
     "pandas",
+    "joblib",
+    "scipy",
     "scikit-learn",
     "fastapi",
     "uvicorn",

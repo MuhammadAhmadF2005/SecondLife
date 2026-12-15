@@ -51,7 +51,7 @@ $env:PYTHONPATH="src"
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/docs` for the API schema.
+Open `http://127.0.0.1:8000/` for the battery-record comparison dashboard or `http://127.0.0.1:8000/docs` for the API schema.
 
 ## Docker
 
