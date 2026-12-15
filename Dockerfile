@@ -1,3 +1,12 @@
+# Stage 1: build the React frontend into static files.
+FROM node:22-slim AS frontend
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+# Stage 2: the existing Python API, which also serves the built frontend.
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1
@@ -11,6 +20,8 @@ COPY app /app/app
 COPY scripts /app/scripts
 
 RUN pip install --no-cache-dir -e .
+
+COPY --from=frontend /frontend/dist /app/frontend/dist
 
 RUN useradd --create-home --uid 10001 appuser
 USER appuser
