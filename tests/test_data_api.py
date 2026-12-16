@@ -137,3 +137,20 @@ def test_missing_artifacts_return_503(monkeypatch, tmp_path):
     assert client.get("/data/nasa/cells").status_code == 503
     summary = client.get("/data/summary").json()
     assert summary["local"]["artifacts"]["battery_profiles.csv"] is False
+
+
+@pytest.mark.parametrize(
+    ("route", "artifact"),
+    [
+        ("/data/local/clusters", "cluster_profiles.csv"),
+        ("/data/local/pca", "pca_coordinates.csv"),
+        ("/data/local/rules", "association_rules.csv"),
+        ("/data/nasa/cells/B0005", "nasa_cycles.csv"),
+    ],
+)
+def test_missing_analysis_table_identifies_unavailable_artifact(monkeypatch, tmp_path, route, artifact):
+    monkeypatch.setattr(main, "data_service", DataService(tmp_path / "local", tmp_path / "nasa"))
+    response = TestClient(main.app).get(route)
+
+    assert response.status_code == 503
+    assert artifact in response.json()["detail"]
