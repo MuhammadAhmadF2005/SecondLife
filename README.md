@@ -16,7 +16,26 @@ The Phase 1 feature dictionary is in [feat.md](feat.md), and implementation deci
 
 For phase status, implementation steps, and contributor guidance, read [docs/PHASE_STATUS.md](docs/PHASE_STATUS.md), [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md), and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Design constraints are in [DECISIONS.md](DECISIONS.md).
 
-The project report source is [LaTeX](reports/secondlifeiq_project_report.tex); its compiled PDF is generated locally and ignored by Git. The local-only `viva.md` contains a plain-language walkthrough and likely viva questions; it is also ignored by Git.
+The project report source is [LaTeX](reports/secondlifeiq_project_report.tex), and the [compiled report PDF](reports/secondlifeiq_project_report.pdf) is included in the repository. The local-only `viva.md` contains a plain-language walkthrough and likely viva questions; it is ignored by Git.
+
+## Project team
+
+| Member name | Registration number |
+|---|---:|
+| Anousha Rahim | 2024106 |
+| Huzaifa Sualeh | 2024235 |
+| Muhammad Ahmad | 2024335 |
+| Sohail Shehzad | 2024597 |
+
+The project is divided into four presentation and implementation parts. Names
+are intentionally not assigned to these parts:
+
+- [Part A](docs/PART_A.md)
+- [Part B](docs/PART_B.md)
+- [Part C](docs/PART_C.md)
+- [Part D](docs/PART_D.md)
+
+Repository: https://github.com/MuhammadAhmadF2005/SecondLife
 
 ## Setup
 

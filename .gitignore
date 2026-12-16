@@ -1,4 +1,5 @@
 *.pdf
+/reports/
 viva.md
 *implement*
 *istruc*
@@ -11,5 +12,7 @@ data/interim/
 data/processed/
 artifacts/
 experiments/results/
-/_MACOSXfrontend/node_modules/
+/_MACOSX
+frontend/node_modules/
 frontend/dist/
+logo.png
