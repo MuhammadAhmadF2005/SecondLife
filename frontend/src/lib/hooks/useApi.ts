@@ -27,15 +27,15 @@ export function useApi<T>(key: string | null, fetcher: (signal: AbortSignal) => 
   const [state, setState] = useState<ApiState<T>>(
     cached && Date.now() - cached.at < TTL_MS ? { status: 'success', data: cached.value } : { status: 'loading' },
   )
-  const [nonce, setNonce] = useState(0)
+  const [refetchCount, setRefetchCount] = useState(0)
   const fetcherRef = useRef(fetcher)
   fetcherRef.current = fetcher
 
   useEffect(() => {
     if (!key) return
-    const hit = cache.get(key)
-    if (hit && Date.now() - hit.at < TTL_MS && nonce === 0) {
-      setState({ status: 'success', data: hit.value as T })
+    const cachedEntry = cache.get(key)
+    if (cachedEntry && Date.now() - cachedEntry.at < TTL_MS && refetchCount === 0) {
+      setState({ status: 'success', data: cachedEntry.value as T })
       return
     }
     setState((prev) => (prev.status === 'success' ? prev : { status: 'loading' }))
@@ -74,11 +74,11 @@ export function useApi<T>(key: string | null, fetcher: (signal: AbortSignal) => 
         activeRequest.controller.abort()
       }
     }
-  }, [key, nonce])
+  }, [key, refetchCount])
 
   const refetch = useCallback(() => {
     if (key) cache.delete(key)
-    setNonce((n) => n + 1)
+    setRefetchCount((count) => count + 1)
   }, [key])
 
   return { ...state, refetch }
