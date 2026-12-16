@@ -17,9 +17,8 @@ def build_battery_profiles(frame: pd.DataFrame, feature_columns: list[str]) -> p
     if missing_required:
         raise ValueError(f"Missing required columns: {sorted(missing_required)}")
 
-    profiles = frame.groupby(["battery_id", "subset"], sort=False)[feature_columns].median(numeric_only=True)
-    profiles = profiles.reset_index()
-    return profiles
+    grouped_features = frame.groupby(["battery_id", "subset"], sort=False)[feature_columns]
+    return grouped_features.median(numeric_only=True).reset_index()
 
 
 def retrieve_similar_profiles(
@@ -45,8 +44,8 @@ def retrieve_similar_profiles(
     imputed = SimpleImputer(strategy="median").fit_transform(combined)
     scaled = StandardScaler().fit_transform(imputed)
 
-    similarities = cosine_similarity(scaled[[0]], scaled[1:])[0]
+    similarity_scores = cosine_similarity(scaled[[0]], scaled[1:])[0]
     ranked = profiles.copy()
-    ranked["similarity"] = similarities
-    ranked = ranked.sort_values(["similarity", "battery_id"], ascending=[False, True])
-    return ranked.head(top_k).reset_index(drop=True)
+    ranked["similarity"] = similarity_scores
+    sorted_profiles = ranked.sort_values(["similarity", "battery_id"], ascending=[False, True])
+    return sorted_profiles.head(top_k).reset_index(drop=True)
