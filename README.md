@@ -62,6 +62,15 @@ python scripts/run_unsupervised.py `
 
 The feature table contains operating summaries and battery-safe lag/rolling features. It does not contain capacity, SOH, RUL, or second-life suitability labels. The analysis script creates cluster, PCA, association-rule, and historical battery-profile CSVs.
 
+### Data checklist for a fresh copy
+
+| Dashboard workflow | Required input | Preparation |
+| --- | --- | --- |
+| NASA degradation analysis and capacity estimates | Four NASA PCoE MATLAB files | Run the NASA download and training commands in [Setup](#setup). |
+| Local pack analytics and historical profile matching | The team's 26 battery-pack CSVs under `data/raw/battery_alt_dataset/` | Obtain the CSVs from the team, then run the feature and unsupervised analysis commands above. |
+
+Before the demo, open `/data/summary` on the running API and check the artifact availability for each dataset. `/health` confirms the API responds, while `/data/summary` shows which generated tables the dashboard can load. An artifact-backed data endpoint can return HTTP 503 until its files are generated.
+
 ## Run the API
 
 ```powershell
