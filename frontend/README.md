@@ -41,6 +41,12 @@ Once `frontend/dist` exists, FastAPI serves it at `/` and `/app/*`. The original
 
 `VITE_API_BASE_URL` sets the API origin at build time. Leave it empty when FastAPI serves the app, which is the default.
 
+## Smoke check
+
+1. Start FastAPI and open `/health` on port 8000 to confirm that the backend responds.
+2. Open `/` and `/app` in Vite on port 5173 or in the production build served by FastAPI on port 8000. Refresh `/app` directly to check that the workspace route loads.
+3. Open Datasets, Analytics, and Degradation Analysis. If a view reports missing data, check `/data/summary` on port 8000 and follow the [data checklist](../README.md#data-checklist-for-a-fresh-copy) for the affected dataset.
+
 ## Structure
 
 ```
