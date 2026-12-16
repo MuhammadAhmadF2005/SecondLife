@@ -3,6 +3,8 @@ from __future__ import annotations
 import pandas as pd
 
 
+# Only these documented fields are retained. Keeping this allowlist prevents
+# unknown CSV columns or accidental identifiers from silently entering features.
 RAW_COLUMNS = (
     "start_time",
     "time",
@@ -19,6 +21,7 @@ RAW_COLUMNS = (
 
 def normalize_timestamp(values: pd.Series) -> pd.Series:
     """Parse the timestamp formats observed in the accelerated-life CSV files."""
+    # Invalid timestamps become missing instead of being guessed or shifted.
     iso = pd.to_datetime(values, format="%Y-%m-%d %H:%M:%S", errors="coerce")
     slash = pd.to_datetime(values, format="%m/%d/%Y %H:%M", errors="coerce")
     return iso.fillna(slash)
@@ -26,6 +29,7 @@ def normalize_timestamp(values: pd.Series) -> pd.Series:
 
 def normalize_mode(values: pd.Series) -> pd.Series:
     """Normalize mode text to -1, 0, or 1 and leave invalid values missing."""
+    # Charge/rest/discharge is a validated categorical operating mode, not a number to interpolate.
     numeric = pd.to_numeric(values, errors="coerce").astype("Float64")
     valid = numeric.isin([-1.0, 0.0, 1.0])
     return numeric.where(valid).astype("Int64")

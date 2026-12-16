@@ -5,6 +5,7 @@ from pathlib import Path
 try:
     from prefect import flow, task
 except ImportError:
+    # The fallback keeps the feature flow runnable when Prefect is not installed.
     def task(*args, **kwargs):
         if args and callable(args[0]):
             return args[0]

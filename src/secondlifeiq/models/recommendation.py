@@ -30,6 +30,7 @@ def retrieve_similar_profiles(
     top_k: int = 5,
 ) -> pd.DataFrame:
     """Retrieve the most similar historical battery profiles by cosine similarity."""
+    # Cosine similarity measures profile direction, not a certified reuse outcome.
     if top_k < 1:
         raise ValueError("top_k must be at least 1")
 

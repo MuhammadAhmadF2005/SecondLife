@@ -1,5 +1,6 @@
 services:
   api:
+    # The image is built locally; generated artifacts remain mounted, not baked in.
     build: .
     ports:
       - "8000:8000"

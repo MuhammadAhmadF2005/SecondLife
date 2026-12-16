@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 from scipy.io import loadmat
 
+# These constants describe the NASA experiment only. They are not reuse or
+# residential battery safety thresholds.
 RATED_CAPACITY_AH = 2.0
 END_OF_LIFE_CAPACITY_AH = 1.4
 

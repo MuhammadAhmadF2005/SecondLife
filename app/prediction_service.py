@@ -17,6 +17,7 @@ from secondlifeiq.models.supervised import (
 
 class PredictionService:
     def __init__(self, artifact_dir: Path) -> None:
+        # Inference loads complete artifacts from disk; it never starts retraining.
         self.artifact_dir = artifact_dir
         capacity_path = artifact_dir / "capacity_model.joblib"
         risk_path = artifact_dir / "risk_model.joblib"
@@ -56,6 +57,8 @@ class PredictionService:
         return self.risk_model
 
     def predict_capacity(self, measurements: dict[str, float | int]) -> dict[str, Any]:
+        # Range guards prevent plausible-looking inputs from silently extrapolating
+        # outside the four-cell NASA protocol.
         model = self._require_capacity_model()
         feature_ranges = self.manifest.get("capacity_feature_ranges", {})
         outside_range = [

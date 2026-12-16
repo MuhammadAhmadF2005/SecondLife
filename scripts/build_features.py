@@ -19,6 +19,8 @@ SUBSETS = (
 
 
 def build_features(raw_root: Path, output_path: Path) -> pd.DataFrame:
+    # The orchestrating script stitches cleaning, segmentation, summaries, and
+    # battery-safe history features in one reproducible data-engineering step.
     cycle_frames = []
     for directory_name, subset in SUBSETS:
         directory = raw_root / directory_name

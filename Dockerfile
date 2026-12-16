@@ -23,6 +23,8 @@ RUN pip install --no-cache-dir -e .
 
 COPY --from=frontend /frontend/dist /app/frontend/dist
 
+# Run as a named non-root UID so container files and process permissions are
+# separated from host credentials and the Python application does not need root.
 RUN useradd --create-home --uid 10001 appuser
 USER appuser
 

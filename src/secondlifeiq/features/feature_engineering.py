@@ -11,6 +11,7 @@ def add_battery_safe_lags(
     rolling_window: int = 3,
 ) -> pd.DataFrame:
     """Add lag and shifted rolling features independently within each battery."""
+    # shift(1) and groupby prevent current-episode and cross-battery leakage.
     if lag < 1:
         raise ValueError("lag must be at least 1")
     if rolling_window < 2:

@@ -26,6 +26,8 @@ def _add_stats(
 
 def extract_cycle_features(segmented: pd.DataFrame) -> pd.DataFrame:
     """Summarize each battery-local start_time episode without creating capacity labels."""
+    # This is operating telemetry aggregation. It deliberately creates no capacity,
+    # SOH, RUL, reuse-suitability, or safety columns.
     required = {
         "battery_id",
         "subset",

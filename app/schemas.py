@@ -5,6 +5,8 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 
+# Pydantic validates request shape before a model or business service is called.
+# Field constraints prevent negative duration, empty histories, and unsafe horizon sizes.
 class CapacityPredictionRequest(BaseModel):
     cycle_index: int = Field(ge=1)
     ambient_temperature_c: float

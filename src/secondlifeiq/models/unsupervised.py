@@ -30,6 +30,8 @@ def run_unsupervised_analysis(
     random_state: int = 42,
 ) -> UnsupervisedResult:
     """Cluster battery episodes and project them with standardized PCA."""
+    # K-Means is sensitive to scale, so the median imputer and standardizer are
+    # fitted before both PCA and clustering in the same prepared matrix.
     missing_features = set(feature_columns).difference(frame.columns)
     if missing_features:
         raise ValueError(f"Unknown feature columns: {sorted(missing_features)}")

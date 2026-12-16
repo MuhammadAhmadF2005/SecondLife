@@ -8,26 +8,11 @@ The original 26-pack dataset remains descriptive and does not contain measured c
 
 The local data is under `data/raw/battery_alt_dataset/` and is MIT licensed. It contains 26 battery-pack CSV files across regular, recommissioned, and second-life subsets. Raw data is intentionally ignored by Git.
 
-The dataset audit is in [reports/dataset_audit.md](reports/dataset_audit.md).
-
-The NASA PCoE data audit and grouped validation results are in [reports/nasa_pcoe_audit.md](reports/nasa_pcoe_audit.md). The NASA dataset is ingested separately; its cell records are never merged with the local pack-level CSVs.
+The NASA PCoE dataset is ingested separately; its cell records are never merged with the local pack-level CSVs.
 
 The Phase 1 feature dictionary is in [feat.md](feat.md), and implementation decisions are in [DECISIONS.md](DECISIONS.md).
 
 For phase status, implementation steps, and contributor guidance, read [docs/PHASE_STATUS.md](docs/PHASE_STATUS.md), [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md), and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Design constraints are in [DECISIONS.md](DECISIONS.md).
-
-The project report source is [LaTeX](reports/secondlifeiq_project_report.tex), and the [compiled report PDF](reports/secondlifeiq_project_report.pdf) is included in the repository. The local-only `viva.md` contains a plain-language walkthrough and likely viva questions; it is ignored by Git.
-
-## Project team
-
-| Member name | Registration number |
-|---|---:|
-| Anousha Rahim | 2024106 |
-| Huzaifa Sualeh | 2024235 |
-| Muhammad Ahmad | 2024335 |
-| Sohail Shehzad | 2024597 |
-
-Repository: https://github.com/MuhammadAhmadF2005/SecondLife
 
 ## Setup
 

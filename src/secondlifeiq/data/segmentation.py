@@ -5,6 +5,8 @@ import pandas as pd
 
 def segment_cycles(frame: pd.DataFrame) -> pd.DataFrame:
     """Assign a candidate cycle ID from normalized start_time within each battery."""
+    # Cycle boundaries are local to one battery: a timestamp change never joins
+    # the end of one pack to the beginning of a different pack.
     required = {"battery_id", "start_time", "time"}
     missing = required.difference(frame.columns)
     if missing:

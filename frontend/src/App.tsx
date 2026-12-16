@@ -5,6 +5,8 @@ import { AppShell } from '@/components/layout/AppShell'
 import { SettingsProvider, useSettings } from '@/lib/settings'
 import { ApiStatusProvider } from '@/lib/apiStatus'
 
+// Lazy routes keep large chart and 3D dependencies out of the initial landing
+// page bundle and preserve a single FastAPI-served SPA entry point.
 const Landing = lazy(() => import('@/pages/landing/LandingPage'))
 const Overview = lazy(() => import('@/pages/app/OverviewPage'))
 const Explorer = lazy(() => import('@/pages/app/ExplorerPage'))

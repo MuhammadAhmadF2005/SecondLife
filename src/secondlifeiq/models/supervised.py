@@ -86,6 +86,8 @@ def build_future_risk_examples(
     loss_threshold: float = RISK_LOSS_THRESHOLD,
 ) -> tuple[pd.DataFrame, pd.Series, pd.Series]:
     """Label future capacity loss without including future values in features."""
+    # The label looks ahead five checkpoints, but every feature uses only the
+    # current and earlier history. This prevents the target from leaking backward.
     if horizon < 1:
         raise ValueError("horizon must be positive")
     if not 0 < loss_threshold < 1:
@@ -181,6 +183,8 @@ def evaluate_trend_forecast(
     horizon: int = 5,
 ) -> dict[str, float | int]:
     """Evaluate the trend baseline chronologically within each held-out tail."""
+    # The chronological tail supplies only earlier data at each origin. Persistence
+    # and trend forecasts are compared on the same future capacity targets.
     actual_values: list[float] = []
     projected_values: list[float] = []
     persistence_values: list[float] = []
@@ -227,6 +231,8 @@ def _regression_metrics(actual: np.ndarray, predicted: np.ndarray) -> dict[str, 
 
 def train_nasa_models(data_dir: Path, output_dir: Path) -> dict[str, Any]:
     """Train and validate capacity and future-risk models on NASA cells only."""
+    # Baseline, linear, and forest candidates use identical NASA features and folds.
+    # This makes model comparison fair while GroupKFold prevents whole-cell leakage.
     from secondlifeiq.data.nasa_pcoe import load_nasa_dataset
 
     cycles = load_nasa_dataset(data_dir)
@@ -238,6 +244,8 @@ def train_nasa_models(data_dir: Path, output_dir: Path) -> dict[str, Any]:
     target = cycles["measured_capacity_ah"].to_numpy(dtype=float)
     groups = cycles["battery_id"].to_numpy()
     cv = GroupKFold(n_splits=len(battery_ids))
+    # Imputation is inside each sklearn pipeline, so test-fold missing values are
+    # never used to fit the training median.
     candidates = {
         "mean_baseline": make_pipeline(
             SimpleImputer(strategy="median"),
@@ -265,6 +273,8 @@ def train_nasa_models(data_dir: Path, output_dir: Path) -> dict[str, Any]:
         capacity_validation,
         key=lambda name: capacity_validation[name]["mae_ah"],
     )
+    # Selection is lowest grouped MAE, but the chosen result is still only a
+    # four-cell NASA laboratory experiment; it is not an external benchmark.
     capacity_model = candidates[selected_name].fit(features, target)
 
     risk_features, risk_target, risk_groups = build_future_risk_examples(cycles)

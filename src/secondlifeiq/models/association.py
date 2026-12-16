@@ -13,6 +13,8 @@ def discretize_features(
     bins: int = 3,
 ) -> pd.DataFrame:
     """Convert selected numeric columns into low/medium/high-style item names."""
+    # Discretization only creates descriptive transaction labels; it does not imply
+    # a natural threshold or battery-health category.
     transactions = pd.DataFrame(index=frame.index)
     for column in columns:
         if column not in frame.columns:
