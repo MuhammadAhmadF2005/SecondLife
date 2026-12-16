@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+import csv
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi import Body, FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.data_service import DataService
 from app.prediction_service import PredictionService
+from app.profile_csv import SAMPLE_CSV, match_csv
 from app.schemas import (
     CapacityForecastRequest,
     CapacityHistoryRequest,
@@ -111,6 +113,23 @@ def recommend(payload: RecommendationRequest) -> RecommendationResponse:
         disclaimer="Historical profile similarity only; not a reuse-suitability or safety certification.",
         results=results,
     )
+
+
+@app.get("/battery/recommend/sample.csv")
+def sample_profile_csv() -> Response:
+    return Response(SAMPLE_CSV, media_type="text/csv", headers={
+        "Content-Disposition": 'attachment; filename="sample-pack-profiles.csv"'
+    })
+
+
+@app.post("/battery/recommend/csv")
+def recommend_csv(text: str = Body(max_length=262144)) -> dict:
+    try:
+        return match_csv(text, service)
+    except (ValueError, csv.Error) as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
 
 
 @app.post("/battery/predict-capacity")
