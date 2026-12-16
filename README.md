@@ -12,7 +12,7 @@ The NASA PCoE dataset is ingested separately; its cell records are never merged 
 
 The Phase 1 feature dictionary is in [feat.md](feat.md), and implementation decisions are in [DECISIONS.md](DECISIONS.md).
 
-For phase status, implementation steps, and contributor guidance, read [docs/PHASE_STATUS.md](docs/PHASE_STATUS.md), [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md), and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Design constraints are in [DECISIONS.md](DECISIONS.md).
+For the project scope, phase status, and contributor guidance, read [the specification](docs/PROJECT_SPEC.md), [phase status](docs/PHASE_STATUS.md), and [the contributor guide](docs/CONTRIBUTING.md). Design constraints are in [DECISIONS.md](DECISIONS.md).
 
 ## Setup
 
@@ -90,7 +90,7 @@ No available source has verified reuse-suitability or battery-safety labels. Tho
 - **NASA cell experiments:** estimates discharge capacity and SOH, forecasts short-term capacity, projects an experiment-specific RUL, and classifies a narrowly defined future-capacity-loss label.
 - **Dashboard and API:** displays those results with source labels, validation context, and clear missing-artifact or API error states.
 
-The local pack data has no measured capacity labels, while NASA PCoE is a separate, four-cell laboratory dataset. The application never joins those records or presents any output as a safety or reuse decision. See [viva.md](viva.md) for a plain-language walkthrough, demo guide, and viva questions.
+The local pack data has no measured capacity labels, while NASA PCoE is a separate, four-cell laboratory dataset. The application never joins those records or presents any output as a safety or reuse decision. For demo verification steps, see the [dashboard smoke check](frontend/README.md#smoke-check).
 
 ## Read-only data endpoints
 
