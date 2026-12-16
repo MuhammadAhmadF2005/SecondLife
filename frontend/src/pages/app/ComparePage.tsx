@@ -16,6 +16,7 @@ import type { NasaCheckpoint, ProfileFeature, RecommendationRequest } from '@/li
 import { fmt, PROFILE_FEATURE_META, SUBSET_LABEL } from '@/lib/format'
 import { artifactMissing, LocalDataNote, SubsetComposition, SUBSET_COLORS } from '@/components/local/LocalReport'
 import { LOCAL_REPORT } from '@/lib/facts'
+import CsvMatchPanel from './CsvMatchPanel'
 
 type Mode = 'local' | 'nasa'
 const PACK_COLORS = ['#00D5E8', '#B8F36A', '#F5AD48', '#9C8CFF']
@@ -35,7 +36,7 @@ export default function ComparePage() {
           Comparisons stay within one dataset. Local packs record pack-level telemetry over mixed missions with no capacity measurement. NASA cells record single-cell discharges at a fixed protocol with measured capacity. Their voltages, temperatures and time scales are not directly comparable.
         </p>
       </div>
-      {mode === 'nasa' ? <NasaCompare /> : <LocalCompare />}
+      {mode === 'nasa' ? <NasaCompare /> : <><CsvMatchPanel /><LocalCompare /></>}
     </div>
   )
 }
