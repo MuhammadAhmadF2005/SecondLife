@@ -61,3 +61,11 @@ def test_recommendation_is_battery_profile_retrieval():
         top_k=1,
     )
     assert ranked.iloc[0]["battery_id"] == "b1"
+
+
+def test_recommendation_breaks_similarity_ties_by_battery_id():
+    profiles = pd.DataFrame({"battery_id": ["b2", "b1", "b3"], "temperature": [20.0, 20.0, 40.0]})
+    ranked = retrieve_similar_profiles({"temperature": 20.0}, profiles, ["temperature"], top_k=2)
+
+    assert ranked["battery_id"].tolist() == ["b1", "b2"]
+    assert ranked.iloc[0]["similarity"] == ranked.iloc[1]["similarity"]
