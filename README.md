@@ -27,14 +27,6 @@ The project report source is [LaTeX](reports/secondlifeiq_project_report.tex), a
 | Muhammad Ahmad | 2024335 |
 | Sohail Shehzad | 2024597 |
 
-The project is divided into four presentation and implementation parts. Names
-are intentionally not assigned to these parts:
-
-- [Part A](docs/PART_A.md)
-- [Part B](docs/PART_B.md)
-- [Part C](docs/PART_C.md)
-- [Part D](docs/PART_D.md)
-
 Repository: https://github.com/MuhammadAhmadF2005/SecondLife
 
 ## Setup

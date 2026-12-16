@@ -1,5 +1,9 @@
 *.pdf
 /reports/
+/docs/PART_A.md
+/docs/PART_B.md
+/docs/PART_C.md
+/docs/PART_D.md
 viva.md
 *implement*
 *istruc*
